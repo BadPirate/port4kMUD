@@ -2473,8 +2473,21 @@ ACMD(do_set)
   if (!is_file) {
     if (is_player) {
       if (!(vict = get_player_vis(ch, name, 0))) {
-	send_to_char("There is no such player.\r\n", ch);
-	return;
+	struct char_data *online;
+
+	/* Not online? Fall back to editing the player file, as "set file"
+	 * would. If they are online but hidden from us, keep refusing:
+	 * a file edit would be overwritten by their next save. */
+	for (online = character_list; online; online = online->next)
+	  if (!IS_NPC(online) && !str_cmp(GET_NAME(online), name))
+	    break;
+	if (online) {
+	  send_to_char("There is no such player.\r\n", ch);
+	  return;
+	}
+	send_to_char("Player not online, setting the player file instead.\r\n", ch);
+	is_player = 0;
+	is_file = 1;
       }
     } else {
       if (!(vict = get_char_vis(ch, name))) {
@@ -2482,7 +2495,8 @@ ACMD(do_set)
 	return;
       }
     }
-  } else if (is_file) {
+  }
+  if (is_file) {
     CREATE(cbuf, struct char_data, 1);
     clear_char(cbuf);
     if ((player_i = load_char(name, &tmp_store)) > -1) {
