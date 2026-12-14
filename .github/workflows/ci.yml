@@ -70,8 +70,17 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7
 
+    # GitHub's runners already have gcc and make. Only fall back to apt when
+    # they don't, and don't let an unrelated broken apt source on the runner
+    # image (a 403 from packages.microsoft.com, 2026-12-14) fail the build.
     - name: Install build dependencies
-      run: sudo apt-get update && sudo apt-get install -y build-essential
+      run: |
+        if command -v gcc >/dev/null && command -v make >/dev/null; then
+          echo "gcc and make already installed"
+        else
+          sudo apt-get update || echo "apt-get update had errors; trying the install anyway"
+          sudo apt-get install -y build-essential
+        fi
 
     - name: Configure MUD
       run: ./configure
