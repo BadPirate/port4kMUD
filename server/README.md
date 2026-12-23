@@ -64,6 +64,28 @@ hash it. Passwords are encrypted with a key derived from `BETTER_AUTH_SECRET`,
 so anyone holding both the database and that secret can read them, and rotating
 the secret means every character has to be entered again.
 
+## Problem reports
+
+"Report a problem" in the navbar and the game's `bug`, `idea` and `typo`
+commands send to Kaido, the support system, as do serious errors the server
+notices. `src/utils/kaido/` is the only code that talks to it. The link and the
+rest are off unless `KAIDO_URL` and `KAIDO_API_KEY` are both set; `KAIDO_URL`
+must be https, except on this machine.
+
+The game cannot wait for a network, so it leaves its reports as files in
+`mud/lib/etc/reports` and this server picks them up and leaves the answer (see
+`mud/src/reports.c` and `game-spool.ts`). The game reads the two settings from
+its own environment, so export them where `bin/circle` starts too.
+
+- A player or guest can send five reports an hour.
+- An error is reported once a day for each kind, with a count, five minutes
+  after it first shows up; ten a day in all (`errors.ts`).
+- A crash is noticed by the game's next start, from what the last run left on
+  disk. A redeploy is no crash: `launch.sh` lets the game stop by itself.
+- Of the game's log only the lines listed in `redact.ts` are sent. Add a new
+  line there once you have checked that it cannot hold a name, an address or
+  something a player typed.
+
 ## Prerequisites
 
 - Node.js (v22.18+)

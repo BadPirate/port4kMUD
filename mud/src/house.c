@@ -67,7 +67,7 @@ int House_load(int vnum)
   while (!feof(fl)) {
     fread(&object, sizeof(struct obj_file_elem), 1, fl);
     if (ferror(fl)) {
-      perror("Reading house file: House_load.");
+      log_perror("Reading house file: House_load.");
       fclose(fl);
       return 0;
     }
@@ -126,7 +126,7 @@ void House_crashsave(int vnum)
   if (!House_get_filename(vnum, buf))
     return;
   if (!(fp = fopen(buf, "wb"))) {
-    perror("SYSERR: Error saving house file");
+    log_perror("SYSERR: Error saving house file");
     return;
   }
   if (!House_save(world[rnum].contents, fp)) {
@@ -150,14 +150,14 @@ void House_delete_file(int vnum)
   if (!(fl = fopen(fname, "rb"))) {
     if (errno != ENOENT) {
       sprintf(buf, "SYSERR: Error deleting house file #%d. (1)", vnum);
-      perror(buf);
+      log_perror(buf);
     }
     return;
   }
   fclose(fl);
   if (unlink(fname) < 0) {
     sprintf(buf, "SYSERR: Error deleting house file #%d. (2)", vnum);
-    perror(buf);
+    log_perror(buf);
   }
 }
 
@@ -254,7 +254,7 @@ void House_save_control(void)
   FILE *fl;
 
   if (!(fl = fopen(HCONTROL_FILE, "wb"))) {
-    perror("SYSERR: Unable to open house control file");
+    log_perror("SYSERR: Unable to open house control file");
     return;
   }
   /* write all the house control recs in one fell swoop.  Pretty nifty, eh? */

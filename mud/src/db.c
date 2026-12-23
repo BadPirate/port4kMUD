@@ -17,6 +17,7 @@
 #include "clan.h"
 #include "structs.h"
 #include "utils.h"
+#include "reports.h"
 #include "db.h"
 #include "comm.h"
 #include "handler.h"
@@ -419,13 +420,13 @@ void build_player_index(void)
 
   if (!(player_fl = fopen(PLAYER_FILE, "r+b"))) {
     if (errno != ENOENT) {
-      perror("fatal error opening playerfile");
+      log_perror("fatal error opening playerfile");
       exit(1);
     } else {
       log("No playerfile.  Creating a new one.");
       touch(PLAYER_FILE);
       if (!(player_fl = fopen(PLAYER_FILE, "r+b"))) {
-	perror("fatal error opening playerfile");
+	log_perror("fatal error opening playerfile");
 	exit(1);
       }
     }
@@ -435,7 +436,7 @@ void build_player_index(void)
   size = ftell(player_fl);
   rewind(player_fl);
   if (size % sizeof(struct char_file_u))
-    fprintf(stderr, "\aWARNING:  PLAYERFILE IS PROBABLY CORRUPT!\n");
+    log_error("\aWARNING:  PLAYERFILE IS PROBABLY CORRUPT!\n");
   recs = size / sizeof(struct char_file_u);
   if (recs) {
     sprintf(buf, "   %ld players in database.", recs);
@@ -544,7 +545,7 @@ void index_boot(int mode)
 
   if (!(index = fopen(buf2, "r"))) {
     sprintf(buf1, "Error opening index file '%s'", buf2);
-    perror(buf1);
+    log_perror(buf1);
     exit(1);
   }
 
@@ -553,7 +554,7 @@ void index_boot(int mode)
   while (*buf1 != '$') {
     sprintf(buf2, "%s/%s", prefix, buf1);
     if (!(db_file = fopen(buf2, "r"))) {
-      perror(buf2);
+      log_perror(buf2);
       log("file listed in index not found");
       exit(1);
     } else {
@@ -605,7 +606,7 @@ void index_boot(int mode)
   while (*buf1 != '$') {
     sprintf(buf2, "%s/%s", prefix, buf1);
     if (!(db_file = fopen(buf2, "r"))) {
-      perror(buf2);
+      log_perror(buf2);
       exit(1);
     }
 //    log(buf2);
@@ -654,7 +655,7 @@ void discrete_load(FILE * fl, int mode)
      */
     if (mode != DB_BOOT_OBJ || nr < 0)
       if (!get_line(fl, line)) {
-	fprintf(stderr, "Format error after %s #%d\n", modes[mode], nr);
+	log_error("Format error after %s #%d\n", modes[mode], nr);
 	exit(1);
       }
     if (*line == '$')
@@ -663,7 +664,7 @@ void discrete_load(FILE * fl, int mode)
     if (*line == '#') {
       last = nr;
       if (sscanf(line, "#%d", &nr) != 1) {
-	fprintf(stderr, "Format error after %s #%d\n", modes[mode], last);
+	log_error("Format error after %s #%d\n", modes[mode], last);
 	exit(1);
       }
       if (nr >= 99999)
@@ -685,7 +686,7 @@ void discrete_load(FILE * fl, int mode)
 	  break;
 	}
     } else {
-      fprintf(stderr, "Format error in %s file near %s #%d\n",
+      log_error("Format error in %s file near %s #%d\n",
 	      modes[mode], modes[mode], nr);
       fprintf(stderr, "Offending line: '%s'\n", line);
       exit(1);
@@ -728,12 +729,12 @@ void parse_room(FILE * fl, int virtual_nr)
   sprintf(buf2, "room #%d", virtual_nr);
 
   if (virtual_nr <= (zone ? zone_table[zone - 1].top : -1)) {
-    fprintf(stderr, "Room #%d is below zone %d.\n", virtual_nr, zone);
+    log_error("Room #%d is below zone %d.\n", virtual_nr, zone);
     exit(1);
   }
   while (virtual_nr > zone_table[zone].top)
     if (++zone > top_of_zone_table) {
-      fprintf(stderr, "Room %d is outside of any zone.\n", virtual_nr);
+      log_error("Room %d is outside of any zone.\n", virtual_nr);
       exit(1);
     }
   world[room_nr].zone = zone;
@@ -742,7 +743,7 @@ void parse_room(FILE * fl, int virtual_nr)
   world[room_nr].description = fread_string(fl, buf2);
 
   if (!get_line(fl, line) || sscanf(line, " %d %s %d ", t, flags, t + 2) != 3) {
-    fprintf(stderr, "Format error in room #%d\n", virtual_nr);
+    log_error("Format error in room #%d\n", virtual_nr);
     exit(1);
   }
   /* t[0] is the zone number; ignored with the zone-file system */
@@ -763,7 +764,7 @@ void parse_room(FILE * fl, int virtual_nr)
 
   for (;;) {
     if (!get_line(fl, line)) {
-      fprintf(stderr, "%s\n", buf);
+      log_error("%s\n", buf);
       exit(1);
     }
     switch (*line) {
@@ -782,7 +783,7 @@ void parse_room(FILE * fl, int virtual_nr)
       return;
       break;
     default:
-      fprintf(stderr, "%s\n", buf);
+      log_error("%s\n", buf);
       exit(1);
       break;
     }
@@ -804,11 +805,11 @@ void setup_dir(FILE * fl, int room, int dir)
   world[room].dir_option[dir]->keyword = fread_string(fl, buf2);
 
   if (!get_line(fl, line)) {
-    fprintf(stderr, "Format error, %s\n", buf2);
+    log_error("Format error, %s\n", buf2);
     exit(1);
   }
   if (sscanf(line, " %d %d %d ", t, t + 1, t + 2) != 3) {
-    fprintf(stderr, "Format error, %s\n", buf2);
+    log_error("Format error, %s\n", buf2);
     exit(1);
   }
   if (t[0] == 1)
@@ -867,6 +868,7 @@ void renum_world(void)
 void renum_zone_table(void)
 {
   int zone, cmd_no, a, b;
+  char doing[64];
 
   for (zone = 0; zone <= top_of_zone_table; zone++)
     for (cmd_no = 0; ZCMD.command != 'S'; cmd_no++) {
@@ -900,6 +902,8 @@ void renum_zone_table(void)
         break;
       }
       if (a < 0 || b < 0) {
+	sprintf(doing, "renum_zone_table, line %d of the zone file", ZCMD.line);
+	report_doing(doing, zone_table[zone].number, -1, -1, -1);
 	if (!mini_mud)
 	  log_zone_error(zone, cmd_no, "Invalid vnum, cmd disabled");
 	ZCMD.command = '*';
@@ -924,7 +928,7 @@ void parse_simple_mob(FILE *mob_f, int i, int nr)
     get_line(mob_f, line);
     if (sscanf(line, " %d %d %d %dd%d+%d %dd%d+%d ",
 	  t, t + 1, t + 2, t + 3, t + 4, t + 5, t + 6, t + 7, t + 8) != 9) {
-      fprintf(stderr, "Format error in mob #%d, first line after S flag\n"
+      log_error("Format error in mob #%d, first line after S flag\n"
 	      "...expecting line of form '# # # #d#+# #d#+#'\n", nr);
       exit(1);
     }
@@ -952,7 +956,7 @@ void parse_simple_mob(FILE *mob_f, int i, int nr)
 
     get_line(mob_f, line);
     if (sscanf(line, " %d %d %d %d ", t, t + 1, t + 2, t + 3) != 3) {
-      fprintf(stderr, "Format error in mob #%d, second line after S flag\n"
+      log_error("Format error in mob #%d, second line after S flag\n"
 	      "...expecting line of form '# # #'\n", nr);
     }
 
@@ -1033,7 +1037,7 @@ void interpret_espec(char *keyword, char *value, int i, int nr)
   }
 
   if (!matched) {
-    fprintf(stderr, "Warning: unrecognized espec keyword %s in mob #%d\n",
+    log_error("Warning: unrecognized espec keyword %s in mob #%d\n",
 	    keyword, nr);
   }    
 }
@@ -1066,13 +1070,13 @@ void parse_enhanced_mob(FILE *mob_f, int i, int nr)
     if (!strcmp(line, "E"))	/* end of the ehanced section */
       return;
     else if (*line == '#') {	/* we've hit the next mob, maybe? */
-      fprintf(stderr, "Unterminated E section in mob #%d\n", nr);
+      log_error("Unterminated E section in mob #%d\n", nr);
       exit(1);
     } else
       parse_espec(line, i, nr);
   }
 
-  fprintf(stderr, "Unexpected end of file reached after mob #%d\n", nr);
+  log_error("Unexpected end of file reached after mob #%d\n", nr);
   exit(1);
 }
 
@@ -1122,7 +1126,7 @@ void parse_mobile(FILE * mob_f, int nr)
     break;
   /* add new mob types here.. */
   default:
-    fprintf(stderr, "Unsupported mob type '%c' in mob #%d\n", letter, nr);
+    log_error("Unsupported mob type '%c' in mob #%d\n", letter, nr);
     exit(1);
     break;
   }
@@ -1163,7 +1167,7 @@ char *parse_object(FILE * obj_f, int nr)
 
   /* *** string data *** */
   if ((obj_proto[i].name = fread_string(obj_f, buf2)) == NULL) {
-    fprintf(stderr, "Null obj name or format error at or near %s\n", buf2);
+    log_error("Null obj name or format error at or near %s\n", buf2);
     exit(1);
   }
   tmpptr = obj_proto[i].short_description = fread_string(obj_f, buf2);
@@ -1180,7 +1184,7 @@ char *parse_object(FILE * obj_f, int nr)
   /* *** numeric data *** */
   if (!get_line(obj_f, line) ||
       (retval = sscanf(line, " %d %s %s", t, f1, f2)) != 3) {
-    fprintf(stderr, "Format error in first numeric line (expecting 3 args, got %d), %s\n", retval, buf2);
+    log_error("Format error in first numeric line (expecting 3 args, got %d), %s\n", retval, buf2);
     exit(1);
   }
   obj_proto[i].obj_flags.type_flag = t[0];
@@ -1189,7 +1193,7 @@ char *parse_object(FILE * obj_f, int nr)
 
   if (!get_line(obj_f, line) ||
       (retval = sscanf(line, "%d %d %d %d", t, t + 1, t + 2, t + 3)) != 4) {
-    fprintf(stderr, "Format error in second numeric line (expecting 4 args, got %d), %s\n", retval, buf2);
+    log_error("Format error in second numeric line (expecting 4 args, got %d), %s\n", retval, buf2);
     exit(1);
   }
   obj_proto[i].obj_flags.value[0] = t[0];
@@ -1199,7 +1203,7 @@ char *parse_object(FILE * obj_f, int nr)
 
   if (!get_line(obj_f, line) ||
       (retval = sscanf(line, "%d %d %d", t, t + 1, t + 2)) != 3) {
-    fprintf(stderr, "Format error in third numeric line (expecting 3 args, got %d), %s\n", retval, buf2);
+    log_error("Format error in third numeric line (expecting 3 args, got %d), %s\n", retval, buf2);
     exit(1);
   }
   obj_proto[i].obj_flags.weight = t[0];
@@ -1225,7 +1229,7 @@ char *parse_object(FILE * obj_f, int nr)
 
   for (;;) {
     if (!get_line(obj_f, line)) {
-      fprintf(stderr, "Format error in %s\n", buf2);
+      log_error("Format error in %s\n", buf2);
       exit(1);
     }
     switch (*line) {
@@ -1238,7 +1242,7 @@ char *parse_object(FILE * obj_f, int nr)
       break;
     case 'A':
       if (j >= MAX_OBJ_AFFECT) {
-	fprintf(stderr, "Too many A fields (%d max), %s\n", MAX_OBJ_AFFECT, buf2);
+	log_error("Too many A fields (%d max), %s\n", MAX_OBJ_AFFECT, buf2);
 	exit(1);
       }
       get_line(obj_f, line);
@@ -1253,7 +1257,7 @@ char *parse_object(FILE * obj_f, int nr)
       return line;
       break;
     default:
-      fprintf(stderr, "Format error in %s\n", buf2);
+      log_error("Format error in %s\n", buf2);
       exit(1);
       break;
     }
@@ -1277,7 +1281,7 @@ void load_zones(FILE * fl, char *zonename)
   rewind(fl);
 
   if (num_of_cmds == 0) {
-    fprintf(stderr, "%s is empty!\n", zname);
+    log_error("%s is empty!\n", zname);
     exit(0);
   } else
     CREATE(Z.cmd, struct reset_com, num_of_cmds);
@@ -1285,7 +1289,7 @@ void load_zones(FILE * fl, char *zonename)
   line_num += get_line(fl, buf);
 
   if (sscanf(buf, "#%d", &Z.number) != 1) {
-    fprintf(stderr, "Format error in %s, line %d\n", zname, line_num);
+    log_error("Format error in %s, line %d\n", zname, line_num);
     exit(0);
   }
   sprintf(buf2, "beginning of zone #%d", Z.number);
@@ -1297,14 +1301,14 @@ void load_zones(FILE * fl, char *zonename)
 
   line_num += get_line(fl, buf);
   if (sscanf(buf, " %d %d %d ", &Z.top, &Z.lifespan, &Z.reset_mode) != 3) {
-    fprintf(stderr, "Format error in 3-constant line of %s", zname);
+    log_error("Format error in 3-constant line of %s", zname);
     exit(0);
   }
   cmd_no = 0;
 
   for (;;) {
     if ((tmp = get_line(fl, buf)) == 0) {
-      fprintf(stderr, "Format error in %s - premature end of file\n", zname);
+      log_error("Format error in %s - premature end of file\n", zname);
       exit(0);
     }
     line_num += tmp;
@@ -1353,7 +1357,7 @@ void load_zones(FILE * fl, char *zonename)
     ZCMD.if_flag = tmp;
 
     if (error) {
-      fprintf(stderr, "Format error in %s, line %d: '%s'\n", zname, line_num, buf);
+      log_error("Format error in %s, line %d: '%s'\n", zname, line_num, buf);
       exit(0);
     }
     ZCMD.line = line_num;
@@ -1665,8 +1669,15 @@ void reset_zone(int zone)
   int obj_load = FALSE; /* ### */
   struct char_data *mob = NULL;
   struct obj_data *obj, *obj_to;
+  char doing[64];
 
   for (cmd_no = 0; ZCMD.command != 'S'; cmd_no++) {
+    sprintf(doing, "reset_zone, line %d of the zone file", ZCMD.line);
+    report_doing(doing, zone_table[zone].number,
+		 (ZCMD.command == 'M' || ZCMD.command == 'O') && ZCMD.arg3 >= 0 ?
+		 world[ZCMD.arg3].number : -1,
+		 ZCMD.command == 'M' ? mob_index[ZCMD.arg1].virtual : -1,
+		 strchr("OGEP", ZCMD.command) ? obj_index[ZCMD.arg1].virtual : -1);
 
     if (ZCMD.if_flag && !last_cmd && !mob_load && !obj_load)
       continue;
@@ -2091,7 +2102,7 @@ int create_entry(char *name)
   } else if (!(player_table = (struct player_index_element *)
 	       realloc(player_table, sizeof(struct player_index_element) *
 		       (++top_of_p_table + 1)))) {
-    perror("create entry");
+    log_perror("create entry");
     exit(1);
   }
   CREATE(player_table[top_of_p_table].name, char, strlen(name) + 1);
@@ -2121,7 +2132,7 @@ char *fread_string(FILE * fl, char *error)
 
   do {
     if (!fgets(tmp, 512, fl)) {
-      fprintf(stderr, "SYSERR: fread_string: format error at or near %s\n",
+      log_error("SYSERR: fread_string: format error at or near %s\n",
 	      error);
       exit(1);
     }
@@ -2294,7 +2305,7 @@ int file_to_string(char *name, char *buf)
 
   if (!(fl = fopen(name, "r"))) {
     sprintf(tmp, "Error reading %s", name);
-    perror(tmp);
+    log_perror(tmp);
     return (-1);
   }
   do {

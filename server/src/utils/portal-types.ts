@@ -50,3 +50,6 @@ export type PortalEvent =
   | { type: 'character-limit-reached'; name: string; limit: number }
   /** The MUD refused the login. */
   | { type: 'login-failed'; reason: string; name?: string }
+
+/** The longest text the report form takes. Kaido itself takes 10,000. */
+export const MAX_REPORT_LENGTH = 5000

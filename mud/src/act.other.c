@@ -5,6 +5,7 @@
 
 #include "structs.h"
 #include "utils.h"
+#include "reports.h"
 #include "comm.h"
 #include "interpreter.h"
 #include "handler.h"
@@ -1083,8 +1084,10 @@ ACMD(do_gen_write)
 {
   FILE *fl;
   char *tmp, *filename, buf[MAX_STRING_LENGTH];
+  char *result = "Okay.  Thanks!\r\n";
   struct stat fbuf;
   extern int max_filesize;
+  int saved = FALSE;
   time_t ct;
 
   switch (subcmd) {
@@ -1113,29 +1116,37 @@ ACMD(do_gen_write)
   delete_doubledollar(argument);
 
   if (!*argument) {
-    send_to_char("That must be a mistake...\r\n", ch);
+    sprintf(buf, "Say what it is about on the same line, like this:\r\n"
+	    "  %s <your text>\r\n", CMD_NAME);
+    send_to_char(buf, ch);
     return;
   }
   sprintf(buf, "%s %s: %s", GET_NAME(ch), CMD_NAME, argument);
   mudlog(buf, CMP, LVL_IMMORT, FALSE);
 
-  if (stat(filename, &fbuf) < 0) {
-    perror("Error statting file");
-    return;
+  /* A new game has no such file yet; the first report makes it. */
+  if (stat(filename, &fbuf) == 0 && fbuf.st_size >= max_filesize)
+    result = "Sorry, the file is full right now.. try again later.\r\n";
+  else if (!(fl = fopen(filename, "a"))) {
+    log_perror("do_gen_write");
+    result = "Could not open the file.  Sorry.\r\n";
+  } else {
+    fprintf(fl, "%-8s (%6.6s) [%5d] %s\n", GET_NAME(ch), (tmp + 4),
+	    world[ch->in_room].number, argument);
+    fclose(fl);
+    saved = TRUE;
   }
-  if (fbuf.st_size >= max_filesize) {
-    send_to_char("Sorry, the file is full right now.. try again later.\r\n", ch);
-    return;
+
+  switch (report_player(ch, CMD_NAME, argument, saved)) {
+  case REPORT_QUEUED:
+    result = "Okay.  Thanks!  Sending it now, you will hear its number in a moment.\r\n";
+    break;
+  case REPORT_FAILED:
+    result = saved ? "Sorry, your report could not be sent.  It is written down here for the "
+      "gods to read.\r\n" : "Sorry, your report could not be sent.  Please try again later.\r\n";
+    break;
   }
-  if (!(fl = fopen(filename, "a"))) {
-    perror("do_gen_write");
-    send_to_char("Could not open the file.  Sorry.\r\n", ch);
-    return;
-  }
-  fprintf(fl, "%-8s (%6.6s) [%5d] %s\n", GET_NAME(ch), (tmp + 4),
-	  world[ch->in_room].number, argument);
-  fclose(fl);
-  send_to_char("Okay.  Thanks!\r\n", ch);
+  send_to_char(result, ch);
 }
 
 

@@ -14,6 +14,7 @@
 
 #include "structs.h"
 #include "utils.h"
+#include "reports.h"
 #include "db.h"
 #include "comm.h"
 #include "interpreter.h"
@@ -44,6 +45,9 @@ void mobile_activity(void)
 
     if (!IS_MOB(ch) || !AWAKE(ch))
       continue;
+
+    report_doing("mobile_activity", -1, ch->in_room == NOWHERE ? -1 :
+		 world[ch->in_room].number, GET_MOB_VNUM(ch), -1);
 
     /* Check to see if they should cast some spells */
     for(obj = ch->carrying; obj; obj = obj->next_content)

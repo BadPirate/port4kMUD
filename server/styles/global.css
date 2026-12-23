@@ -106,6 +106,32 @@
   background: #000;
 }
 
+/* On a phone the title gives way, so the link and the avatar stay whole. */
+.portal-navbar .container-fluid {
+  flex-wrap: nowrap;
+}
+
+.portal-navbar .portal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-report-link {
+  flex: none;
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  color: #9ec5fe;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+.portal-report-link:focus-visible {
+  outline: 2px solid #6ea8fe;
+  outline-offset: 2px;
+}
+
 /* The avatar is a plain button so the dropdown has no chrome of its own. */
 .portal-avatar-button {
   background: none;

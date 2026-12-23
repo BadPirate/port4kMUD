@@ -11,6 +11,9 @@ import { auth } from './src/utils/auth'
 import { assertRuntimeSecrets } from './src/utils/config'
 import { checkMailerConfiguration } from './src/utils/mailer'
 import { ensureMudServerRunning } from './src/utils/mud-server'
+import { checkKaidoConfiguration } from './src/utils/kaido/client'
+import { startGameReports } from './src/utils/kaido/game-spool'
+import { noteGameUnreachable } from './src/utils/kaido/game-watch'
 import discordConfig from './src/utils/discord/config'
 import { startDiscordBridge } from './src/utils/discord/bot'
 
@@ -36,8 +39,13 @@ assertRuntimeSecrets()
 // Prepare the application before starting the server
 nextApp.prepare().then(async () => {
   // Check if MUD server is running
-  await ensureMudServerRunning()
+  if (!(await ensureMudServerRunning())) noteGameUnreachable()
   checkMailerConfiguration()
+  checkKaidoConfiguration()
+
+  startGameReports().catch((err) => {
+    console.error('Failed to start sending reports:', err)
+  })
 
   if (discordConfig.enabled) {
     startDiscordBridge().catch((err) => {

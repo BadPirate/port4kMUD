@@ -54,7 +54,7 @@ export const checkMudServer = (): Promise<boolean> => {
  * Start the MUD server if it's not already running
  * This function should be called from server.js on startup
  */
-export const ensureMudServerRunning = async (): Promise<void> => {
+export const ensureMudServerRunning = async (): Promise<boolean> => {
   const isRunning = await checkMudServer()
 
   if (!isRunning) {
@@ -63,4 +63,5 @@ export const ensureMudServerRunning = async (): Promise<void> => {
   } else {
     console.log('MUD server is running and accessible')
   }
+  return isRunning
 }

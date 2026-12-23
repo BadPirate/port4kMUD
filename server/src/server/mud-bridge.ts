@@ -8,6 +8,8 @@ import {
   saveCharacter,
   updateCharacterPassword,
 } from '../utils/characters'
+import { clientAddress } from '../utils/client-address'
+import { checkGameAfterClose, noteGameUnreachable } from '../utils/kaido/game-watch'
 import { MudInputLineAssembler } from '../utils/mud-input-lines'
 import {
   MudLoginWatcher,
@@ -133,8 +135,9 @@ export class MudBridge {
       this.watcher?.onOutput(text)
     })
 
-    mud.on('error', (err: Error) => {
+    mud.on('error', (err: NodeJS.ErrnoException) => {
       console.error(`MUD connection error for ${this.socket.id}:`, err.message)
+      if (!this.mudReady && this.mud === mud) noteGameUnreachable(err.code)
       this.socket.emit('error', { message: 'Error connecting to MUD server' })
     })
 
@@ -146,6 +149,7 @@ export class MudBridge {
 
       this.watcher?.onClose()
       console.log(`MUD connection closed for ${this.socket.id}`)
+      if (this.mudReady) checkGameAfterClose()
       void this.pendingWork.then(() => {
         if (this.destroyed) return
         this.socket.emit('status', { connected: false })
@@ -439,10 +443,8 @@ export class MudBridge {
    * see proxy_set_host in mud/src/comm.c.
    */
   private proxyHeader(): string {
-    const forwarded = this.socket.handshake.headers['x-forwarded-for']
-    const firstHop = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
-    // Node reports IPv4 peers on a dual-stack listener as ::ffff:1.2.3.4
-    const client = (firstHop || this.socket.handshake.address || '').replace(/^::ffff:/i, '')
+    const { headers, address } = this.socket.handshake
+    const client = clientAddress(headers, address)
 
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(client)) {
       return `PROXY TCP4 ${client} ${MUD_CONFIG.host} 0 ${MUD_CONFIG.port}\r\n`

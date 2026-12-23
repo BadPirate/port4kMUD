@@ -51,6 +51,12 @@ const optional = {
   // instructions built from the host the browser asked for.
   SITE_TITLE: process.env.SITE_TITLE,
 
+  // Kaido, the support system that reports go to. Off unless both are set. The
+  // MUD reads the same two from its own environment (see mud/src/reports.c), so
+  // they belong in the container's, not only in a file dotenv loads here.
+  KAIDO_URL: process.env.KAIDO_URL,
+  KAIDO_API_KEY: process.env.KAIDO_API_KEY,
+
   // Outbound mail for magic links. With SMTP_HOST unset no mail is sent:
   // development logs the link, tests capture it, production refuses to send.
   SMTP_HOST: process.env.SMTP_HOST,

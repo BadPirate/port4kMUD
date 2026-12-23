@@ -2,16 +2,20 @@ import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'http'
 import { fromNodeHeaders } from 'better-auth/node'
 import { auth } from '../utils/auth'
 import { listCharacters, removeCharacter } from '../utils/characters'
+import { clientAddress } from '../utils/client-address'
 import config from '../utils/config'
+import { kaidoEnabled } from '../utils/kaido/client'
+import { fileWebReport } from '../utils/kaido/people'
+import { MAX_REPORT_LENGTH } from '../utils/portal-types'
 import { clearCapturedMagicLinks, listCapturedMagicLinks } from '../utils/test-magic-links'
 
 /**
  * The portal's own HTTP endpoints, served by the custom server alongside
  * Better Auth's and ahead of Next.js.
  *
- * They are deliberately read-only plus one delete, so nothing here has to
- * parse a request body: everything that writes a character goes through the
- * Socket.IO bridge, which is the only place that knows a MUD login succeeded.
+ * Nothing here writes a character: that goes through the Socket.IO bridge,
+ * which is the only place that knows a MUD login succeeded. The one route that
+ * reads a request body is the problem report form.
  */
 export const PORTAL_API_PREFIX = '/api/portal/'
 
@@ -80,6 +84,11 @@ export async function handlePortalApi(
     return true
   }
 
+  if (route === 'reports' && req.method === 'POST') {
+    await handleReport(req, res)
+    return true
+  }
+
   const character = /^characters\/([^/]+)$/.exec(route)
   if (character && req.method === 'DELETE') {
     const user = await resolveSessionUser(req.headers)
@@ -95,6 +104,68 @@ export async function handlePortalApi(
 
   sendJson(res, 404, { error: 'Not found' })
   return true
+}
+
+const MAX_BODY_BYTES = 64 * 1024
+
+/** Reads a JSON body, or null when it is not JSON or is too much of it. */
+async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown> | null> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length
+    if (size > MAX_BODY_BYTES) return null
+    chunks.push(chunk as Buffer)
+  }
+  try {
+    const body: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    return body && typeof body === 'object' ? (body as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+/** Files a report from the form on the page, for guests as well. */
+async function handleReport(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (!kaidoEnabled) {
+    sendJson(res, 404, { error: 'Reports are not set up here.' })
+    return
+  }
+  // A page elsewhere cannot send this type without asking first, so it cannot
+  // file reports in the name of somebody who is signed in here.
+  if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
+    sendJson(res, 415, { error: 'Expected JSON.' })
+    return
+  }
+
+  const body = await readJsonBody(req)
+  const text = typeof body?.text === 'string' ? body.text.trim() : ''
+  const email = typeof body?.email === 'string' ? body.email.trim() : ''
+  if (!text || text.length > MAX_REPORT_LENGTH) {
+    sendJson(res, 400, {
+      error: `Please describe the problem, in at most ${MAX_REPORT_LENGTH} characters.`,
+    })
+    return
+  }
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    sendJson(res, 400, { error: 'That email address does not look right.' })
+    return
+  }
+
+  const user = await resolveSessionUser(req.headers)
+  const result = await fileWebReport({
+    text,
+    email: email || undefined,
+    user,
+    address: clientAddress(req.headers, req.socket.remoteAddress),
+  })
+  if (result.status === 'sent') {
+    sendJson(res, 201, { issue: result.issue })
+  } else if (result.status === 'limited') {
+    sendJson(res, 429, { error: 'That is a lot of reports. Please try again in an hour.' })
+  } else {
+    sendJson(res, 502, { error: 'Your report could not be sent. Please try again later.' })
+  }
 }
 
 /**

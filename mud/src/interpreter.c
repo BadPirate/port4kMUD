@@ -26,6 +26,7 @@
 #include "clan.h"
 #include "olc.h"
 #include "discord.h"
+#include "reports.h"
 
 extern char *motd;
 extern char *changes;
@@ -752,6 +753,8 @@ void command_interpreter(struct char_data *ch, char *argument)
   } else
     line = any_one_arg(argument, arg);
 
+  report_doing("command_interpreter", -1, -1, -1, -1);
+
   /* otherwise, find the command */
   for (length = strlen(arg), cmd = 0; *cmd_info[cmd].command != '\n'; cmd++)
     if (!strncmp(cmd_info[cmd].command, arg, length))
@@ -827,8 +830,17 @@ void command_interpreter(struct char_data *ch, char *argument)
     case POS_FIGHTING:
       send_to_char("No way!  You're fighting for your life!\r\n", ch);
       break;
-  } else if (no_specials || !special(ch, cmd, line))
-    ((*cmd_info[cmd].command_pointer) (ch, line, cmd, cmd_info[cmd].subcmd));
+  } else {
+    /* The command alone: what follows it can be what somebody says. */
+    char doing[64];
+
+    snprintf(doing, sizeof(doing), "command %s", cmd_info[cmd].command);
+    report_doing(doing, -1, ch->in_room == NOWHERE ? -1 : world[ch->in_room].number,
+		 IS_MOB(ch) ? GET_MOB_VNUM(ch) : -1, -1);
+
+    if (no_specials || !special(ch, cmd, line))
+      ((*cmd_info[cmd].command_pointer) (ch, line, cmd, cmd_info[cmd].subcmd));
+  }
 }
 
 /**************************************************************************

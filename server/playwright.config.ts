@@ -33,6 +33,9 @@ const configPromise: Promise<PlaywrightTestConfig> = (async () => {
         AUTH_DATABASE_PATH: path.join(__dirname, 'test-results', 'portal-e2e.sqlite'),
         // Any stable value will do: it only has to outlive the run.
         BETTER_AUTH_SECRET: 'port4k-e2e-secret-not-for-production-0123456789',
+        // Reports go to a stand-in that e2e/report.spec.ts runs on this port.
+        KAIDO_URL: 'http://127.0.0.1:4998',
+        KAIDO_API_KEY: 'e2e-kaido-key',
         // BETTER_AUTH_URL is deliberately unset, so magic links are built from
         // the request and inherit whichever port this run picked.
       },

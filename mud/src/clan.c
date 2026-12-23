@@ -1076,7 +1076,7 @@ void parse_clan(FILE *fl, int virtual_nr)
   clan_index[clan_nr].rankrulertitle = fread_string(fl, buf2);
 
   if (!get_line(fl,line) || sscanf(line, " %d %d %d %d ", t, t + 1, t + 2, t + 3) != 4) {
-    fprintf(stderr, "Format error in clan #%d\n", virtual_nr);
+    log_error("Format error in clan #%d\n", virtual_nr);
     exit(1);
   }
 
@@ -1129,7 +1129,7 @@ void clan_save(int system, struct char_data *ch, int fix)
 
   if (!(index = fopen(buf, "r")))
   {
-    log("FUNCTION(clan_save): Unable to open clan index file");
+    log("SYSERR: FUNCTION(clan_save): Unable to open clan index file");
     if (system == NO)
       send_to_char("ClanSave: Unable to open index file (ERROR)\r\n", ch);
     return;
@@ -1141,7 +1141,7 @@ void clan_save(int system, struct char_data *ch, int fix)
     sprintf(buf2, "%s/%s", CLAN_PREFIX, buf);
     if (!(fl = fopen(buf2, "r")))
     {
-      log("FUNCTION(clan_save): Unable to open sub file from index file");
+      log("SYSERR: FUNCTION(clan_save): Unable to open sub file from index file");
       if (system == NO)
       {
 	sprintf(buf, "ClanSave: Unable to open '%s' (ERROR)\r\n", buf2);
@@ -1157,7 +1157,7 @@ void clan_save(int system, struct char_data *ch, int fix)
       {
         if (!get_line(fl, line))
         {
-          log("FUNCTION(clan_save): Format error encountered");
+          log("SYSERR: FUNCTION(clan_save): Format error encountered");
           if (system == NO)
           {
   	    sprintf(buf, "ClanSave: Format error after clan #%d (ERROR)\r\n", i);
@@ -1175,7 +1175,7 @@ void clan_save(int system, struct char_data *ch, int fix)
 
 	  if (sscanf(line, "#%d", &i) != 1)
 	  {
-	    log("FUNCTION(clan_save): Format error in clan file");
+	    log("SYSERR: FUNCTION(clan_save): Format error in clan file");
 	    if (system == NO)
 	    {
 	      sprintf(buf, "ClanSave: Format error after clan #%d\r\n", last);
@@ -1199,7 +1199,7 @@ void clan_save(int system, struct char_data *ch, int fix)
       sprintf(buf2, "%s/%s", CLAN_PREFIX, buf);
       if (!(fl = fopen(buf2, "w")))
       {
-        log("FUNCTION(clan_save): Error truncuating clan file for rewrite");
+        log("SYSERR: FUNCTION(clan_save): Error truncuating clan file for rewrite");
 	if (system == NO)
 	{
 	  sprintf(buf, "ClanSave: Unable to truncuate '%s' (ERROR)\r\n", buf2);
@@ -1962,7 +1962,7 @@ int debug_clan(char *what, struct char_data *ch)
     sprintf(buf, "%s/DEBUG", CLAN_PREFIX);
     if (!(fl = fopen(buf, "a")))
     {
-      fprintf(stderr, "Error opening clan debug file '%s'!\n", buf);
+      log_error("Error opening clan debug file '%s'!\n", buf);
       return NO;
     }
 

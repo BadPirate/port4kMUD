@@ -97,7 +97,7 @@ int Obj_to_store_from(struct obj_data * obj, FILE * fl, int locate)
     object.affected[j] = obj->affected[j];
 
   if (fwrite(&object, sizeof(struct obj_file_elem), 1, fl) < 1) {
-    perror("Error writing object in Obj_to_store");
+    log_perror("Error writing object in Obj_to_store");
     return 0;
   }
   return 1;
@@ -122,7 +122,7 @@ int Crash_delete_file(char *name)
   if (!(fl = fopen(filename, "rb"))) {
     if (errno != ENOENT) {	/* if it fails but NOT because of no file */
       sprintf(buf1, "SYSERR: deleting crash file %s (1)", filename);
-      perror(buf1);
+      log_perror(buf1);
     }
     return 0;
   }
@@ -131,7 +131,7 @@ int Crash_delete_file(char *name)
   if (unlink(filename) < 0) {
     if (errno != ENOENT) {	/* if it fails, NOT because of no file */
       sprintf(buf1, "SYSERR: deleting crash file %s (2)", filename);
-      perror(buf1);
+      log_perror(buf1);
     }
   }
   return (1);
@@ -149,7 +149,7 @@ int Crash_delete_crashfile(struct char_data * ch)
   if (!(fl = fopen(fname, "rb"))) {
     if (errno != ENOENT) {	/* if it fails, NOT because of no file */
       sprintf(buf1, "SYSERR: checking for crash file %s (3)", fname);
-      perror(buf1);
+      log_perror(buf1);
     }
     return 0;
   }
@@ -184,7 +184,7 @@ int Crash_clean_file(char *name)
   if (!(fl = fopen(fname, "r+b"))) {
     if (errno != ENOENT) {	/* if it fails, NOT because of no file */
       sprintf(buf1, "SYSERR: OPENING OBJECT FILE %s (4)", fname);
-      perror(buf1);
+      log_perror(buf1);
     }
     return 0;
   }
@@ -298,7 +298,7 @@ void Crash_listrent(struct char_data * ch, char *name)
 int Crash_write_rentcode(struct char_data * ch, FILE * fl, struct rent_info * rent)
 {
   if (fwrite(rent, sizeof(struct rent_info), 1, fl) < 1) {
-    perror("Writing rent code.");
+    log_perror("Writing rent code.");
     return 0;
   }
   return 1;
@@ -428,7 +428,7 @@ int Crash_load(struct char_data * ch)
   if (!(fl = fopen(fname, "r+b"))) {
     if (errno != ENOENT) {	/* if it fails, NOT because of no file */
       sprintf(buf1, "SYSERR: READING OBJECT FILE %s (5)", fname);
-      perror(buf1);
+      log_perror(buf1);
       send_to_char("\r\n********************* NOTICE *********************\r\n"
 		   "There was a problem loading your objects from disk.\r\n"
 		   "Contact a God for assistance.\r\n", ch);
@@ -491,7 +491,7 @@ int Crash_load(struct char_data * ch)
   while (!feof(fl)) {
     fread(&object, sizeof(struct obj_file_elem), 1, fl);
     if (ferror(fl)) {
-      perror("Reading crash file: Crash_load.");
+      log_perror("Reading crash file: Crash_load.");
       fclose(fl);
       return 1;
     }

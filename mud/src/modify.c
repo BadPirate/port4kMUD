@@ -565,7 +565,7 @@ void string_add(struct descriptor_data *d, char *str)
     } else {
       if (!(*d->str = (char *) realloc(*d->str, strlen(*d->str) +
 				       strlen(str) + 3))) {
-	perror("string_add");
+	log_perror("string_add");
 	exit(1);
       }
       strcat(*d->str, str);
