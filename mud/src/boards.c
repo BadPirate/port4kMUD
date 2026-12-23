@@ -432,7 +432,7 @@ void Board_save_board(int board_type)
     return;
   }
   if (!(fl = fopen(FILENAME(board_type), "wb"))) {
-    perror("Error writing board");
+    log_perror("Error writing board");
     return;
   }
   fwrite(&(num_of_msgs[board_type]), sizeof(int), 1, fl);

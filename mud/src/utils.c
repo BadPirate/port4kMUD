@@ -11,9 +11,12 @@
 #include "conf.h"
 #include "sysdep.h"
 
+#include <stdarg.h>
+
 
 #include "structs.h"
 #include "utils.h"
+#include "reports.h"
 #include "comm.h"
 #include "screen.h"
 #include "spells.h"
@@ -143,6 +146,40 @@ void basic_mud_log(char *str)
   tmstr = asctime(localtime(&ct));
   *(tmstr + strlen(tmstr) - 1) = '\0';
   fprintf(stderr, "%-19.19s :: %s\n", tmstr, str);
+  report_log_line(str);
+}
+
+
+/* for a line that can hold what a player said: it stays in this log, and is
+   never part of a report (see reports.c) */
+void log_private(char *str)
+{
+  time_t ct = time(0);
+
+  fprintf(stderr, "%-19.19s :: %s\n", asctime(localtime(&ct)), str);
+}
+
+
+/* for errors that go to stderr as they are.  They count as a SYSERR. */
+void log_error(const char *format, ...)
+{
+  char buf[MAX_STRING_LENGTH];
+  va_list args;
+
+  strcpy(buf, "SYSERR: ");
+  va_start(args, format);
+  vsnprintf(buf + 8, sizeof(buf) - 8, format, args);
+  va_end(args);
+
+  fputs(buf + 8, stderr);
+  report_log_line(strncmp(buf + 8, "SYSERR", 6) ? buf : buf + 8);
+}
+
+
+/* perror() for a file that should have been there, or have been saved */
+void log_perror(const char *what)
+{
+  log_error("%s: %s\n", what, strerror(errno));
 }
 
 
@@ -176,8 +213,10 @@ void mudlog(char *str, char type, int level, byte file)
   ct = time(0);
   tmp = asctime(localtime(&ct));
 
-  if (file)
+  if (file) {
     fprintf(stderr, "%-19.19s :: %s\n", tmp, str);
+    report_log_line(str);
+  }
   if (level < 0)
     return;
 

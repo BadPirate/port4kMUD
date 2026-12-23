@@ -102,7 +102,7 @@ void write_ban_list(void)
   FILE *fl;
 
   if (!(fl = fopen(BAN_FILE, "w"))) {
-    perror("write_ban_list");
+    log_perror("write_ban_list");
     return;
   }
   _write_one_node(fl, ban_list);/* recursively write from end to start */

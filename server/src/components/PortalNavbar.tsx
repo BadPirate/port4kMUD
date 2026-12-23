@@ -18,6 +18,8 @@ interface PortalNavbarProps {
   max: number
   loading: boolean
   activeCharacterId?: string
+  /** Absent when this server cannot send reports. */
+  onReport?: () => void
   onSignIn: () => void
   onSignOut: () => void
   onSelectCharacter: (characterId: string) => void
@@ -43,6 +45,7 @@ const PortalNavbar = ({
   max,
   loading,
   activeCharacterId,
+  onReport,
   onSignIn,
   onSignOut,
   onSelectCharacter,
@@ -57,6 +60,17 @@ const PortalNavbar = ({
         <Navbar.Brand className="portal-title mb-0" data-testid="portal-title">
           {title}
         </Navbar.Brand>
+
+        {onReport && (
+          <button
+            type="button"
+            className="portal-report-link ms-auto me-3"
+            data-testid="portal-report-link"
+            onClick={onReport}
+          >
+            Report a problem
+          </button>
+        )}
 
         {/*
           Two shapes rather than one with a conditional handler: passing our

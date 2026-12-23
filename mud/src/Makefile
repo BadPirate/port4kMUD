@@ -7,7 +7,7 @@ CC = gcc
 # Any special flags you want to pass to the compiler
 # Following two lines will enable glibc2 compiles
 GLIBC=
-LIBFILES=
+LIBFILES=-lcrypt
 MYFLAGS = -Wall $(GLIBC)
 
 #flags for profiling (see hacker.doc for more information)
@@ -25,7 +25,7 @@ OBJFILES = comm.o act.comm.o act.informative.o act.movement.o act.item.o \
 	house.o interpreter.o limits.o magic.o mail.o mobact.o modify.o \
 	objsave.o olc.o shop.o spec_assign.o spec_procs.o spell_parser.o \
 	auction.o alias.o redit.o oedit.o zedit.o medit.o sedit.o \
-	spells.o utils.o weather.o color.o clan.o races.o arena.o act.create.o discord.o copyover_update.o
+	spells.o utils.o weather.o color.o clan.o races.o arena.o act.create.o discord.o copyover_update.o reports.o
 
 default: .accepted
 	$(MAKE) ../bin/circle
@@ -225,6 +225,8 @@ clan.o: clan.c conf.h sysdep.h structs.h db.h utils.h spells.h \
 discord.o: discord.c conf.h sysdep.h structs.h utils.h comm.h \
   interpreter.h handler.h db.h discord.h
 	$(CC) -c $(CFLAGS) discord.c
+reports.o: reports.c conf.h sysdep.h structs.h utils.h comm.h db.h reports.h
+	$(CC) -c $(CFLAGS) reports.c
 copyover_update.o: copyover_update.c conf.h sysdep.h copyover_update.h
 	$(CC) -c $(CFLAGS) copyover_update.c
 

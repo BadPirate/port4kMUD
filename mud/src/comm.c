@@ -34,6 +34,7 @@
 #include "house.h"
 #include "olc.h"
 #include "clan.h"
+#include "reports.h"
 
 #ifdef HAVE_ARPA_TELNET_H
 #include <arpa/telnet.h>
@@ -445,6 +446,8 @@ void init_game(int port)
     mother_desc = init_socket (port);
   }
 
+  report_start();
+
   boot_db();
 
 #ifndef CIRCLE_WINDOWS
@@ -464,6 +467,7 @@ void init_game(int port)
 
   CLOSE_SOCKET(mother_desc);
   fclose(player_fl);
+  report_stop();
 
   if (circle_reboot) {
     log("Rebooting.");
@@ -604,13 +608,15 @@ void game_loop(int mother_desc)
     /* Sleep if we don't have any connections */
     if (descriptor_list == NULL) {
       log("No connections.  Going to sleep.");
+      report_doing("asleep, nobody connected", -1, -1, -1, -1);
+      report_flush();
       FD_ZERO(&input_set);
       FD_SET(mother_desc, &input_set);
       if (select(mother_desc + 1, &input_set, (fd_set *) 0, (fd_set *) 0, NULL) < 0) {
 	if (errno == EINTR)
 	  log("Waking up to process signal.");
 	else
-	  perror("Select coma");
+	  log_perror("Select coma");
       } else
 	log("New connection.  Waking up.");
       gettimeofday(&last_time, (struct timezone *) 0);
@@ -669,7 +675,7 @@ void game_loop(int mother_desc)
 #else
       if (select(0, (fd_set *) 0, (fd_set *) 0, (fd_set *) 0, &timeout) < 0) {
 	if (errno != EINTR) {
-	  perror("Select sleep");
+	  log_perror("Select sleep");
 	  exit(1);
 	}
       }
@@ -680,7 +686,7 @@ void game_loop(int mother_desc)
 
     /* poll (without blocking) for new input, output, and exceptions */
     if (select(maxdesc + 1, &input_set, &output_set, &exc_set, &null_time) < 0) {
-      perror("Select poll");
+      log_perror("Select poll");
       return;
     }
     /* If there are new connections waiting, accept them. */
@@ -728,10 +734,14 @@ void game_loop(int mother_desc)
 	 /* function in the editor */
 	if (d->showstr_count)	/* reading something w/ pager     */
 	  show_string(d, comm);
-	else if (d->str)		/* writing boards, mail, etc.     */
+	else if (d->str) {		/* writing boards, mail, etc.     */
+	  report_doing("string_add (writing a text)", -1, -1, -1, -1);
 	  string_add(d, comm);
-	else if (d->connected != CON_PLAYING)	/* in menus, etc. */
+	}
+	else if (d->connected != CON_PLAYING) {	/* in menus, etc. */
+	  report_doing("nanny (login, menus and building)", -1, -1, -1, -1);
 	  nanny(d, comm);
+	}
 	else {			/* else: we're playing normally */
 	  if (aliased)		/* to prevent recursive aliases */
 	    d->prompt_mode = 0;
@@ -743,6 +753,8 @@ void game_loop(int mother_desc)
 	}
       }
     }
+
+    report_doing("connections and output", -1, -1, -1, -1);
 
     /* send queued output out to the operating system (ultimately to user) */
     for (d = descriptor_list; d; d = next_d) {
@@ -810,8 +822,15 @@ void heartbeat(int pulse)
   static int mins_since_crashsave = 0;
   void auction_update();
  
-  if (!(pulse % PULSE_ZONE))
+  if (!(pulse % PASSES_PER_SEC))
+    report_pulse();
+
+  if (!(pulse % PULSE_ZONE)) {
+    report_doing("zone_update", -1, -1, -1, -1);
     zone_update();
+  }
+
+  report_doing("heartbeat", -1, -1, -1, -1);
 
   if (!(pulse % (15 * PASSES_PER_SEC)))		/* 15 seconds */
     check_idle_passwords();
@@ -828,21 +847,29 @@ void heartbeat(int pulse)
     perform_violence();
 
   if (!(pulse % (SECS_PER_MUD_HOUR * PASSES_PER_SEC))) {
+    report_doing("weather_and_time", -1, -1, -1, -1);
     weather_and_time(1);
+    report_doing("affect_update", -1, -1, -1, -1);
     affect_update();
+    report_doing("point_update", -1, -1, -1, -1);
     point_update();
     fflush(player_fl);
   }
   if (auto_save && !(pulse % (60 * PASSES_PER_SEC))) {	/* 1 minute */
     if (++mins_since_crashsave >= autosave_time) {
       mins_since_crashsave = 0;
+      report_doing("Crash_save_all", -1, -1, -1, -1);
       Crash_save_all();
+      report_doing("clan_save", -1, -1, -1, -1);
       clan_save(YES,0,NO);
+      report_doing("House_save_all", -1, -1, -1, -1);
       House_save_all();
     }
   }
   if (!(pulse % (5 * 60 * PASSES_PER_SEC)))	/* 5 minutes */
     record_usage();
+
+  report_doing("connections and output", -1, -1, -1, -1);
 }
 
 
@@ -1959,6 +1986,7 @@ void nonblock(socket_t s)
 RETSIGTYPE checkpointing()
 {
   if (!tics) {
+    report_abort_from_signal();
     log("SYSERR: CHECKPOINT shutdown: tics not updated");
     abort();
   } else
@@ -1990,6 +2018,7 @@ RETSIGTYPE unrestrict_game()
 
 RETSIGTYPE hupsig()
 {
+  report_stop_from_signal();
   log("Received SIGHUP, SIGINT, or SIGTERM.  Shutting down...");
   exit(0);			/* perhaps something more elegant should
 				 * substituted */
@@ -2211,7 +2240,7 @@ void perform_act(char *orig, struct char_data *ch, struct obj_data *obj,
 	log("SYSERR: Illegal $-code to act():");
 	strcpy(buf1, "SYSERR: ");
 	strcat(buf1, orig);
-	log(buf1);
+	log_private(buf1);
 	break;
       }
       while ((*buf = *(i++)))

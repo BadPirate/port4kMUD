@@ -14,6 +14,7 @@
 
 #include "structs.h"
 #include "utils.h"
+#include "reports.h"
 #include "comm.h"
 #include "handler.h"
 #include "interpreter.h"
@@ -170,7 +171,7 @@ void load_messages(void)
 
   if (!(fl = fopen(MESS_FILE, "r"))) {
     sprintf(buf2, "Error reading combat message file %s", MESS_FILE);
-    perror(buf2);
+    log_perror(buf2);
     exit(1);
   }
   for (i = 0; i < MAX_MESSAGES; i++) {
@@ -190,7 +191,7 @@ void load_messages(void)
     for (i = 0; (i < MAX_MESSAGES) && (fight_messages[i].a_type != type) &&
 	 (fight_messages[i].a_type); i++);
     if (i >= MAX_MESSAGES) {
-      fprintf(stderr, "Too many combat messages.  Increase MAX_MESSAGES and recompile.");
+      log_error("Too many combat messages.  Increase MAX_MESSAGES and recompile.");
       exit(1);
     }
     CREATE(messages, struct message_type, 1);
@@ -1084,6 +1085,9 @@ void perform_violence(void)
   for (ch = combat_list; ch; ch = next_combat_list) {
     next_combat_list = ch->next_fighting;
     apr = 0;
+
+    report_doing("perform_violence", -1, ch->in_room == NOWHERE ? -1 :
+		 world[ch->in_room].number, IS_MOB(ch) ? GET_MOB_VNUM(ch) : -1, -1);
 
     if (FIGHTING(ch) == NULL || ch->in_room != FIGHTING(ch)->in_room) {
       stop_fighting(ch);

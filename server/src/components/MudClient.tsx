@@ -7,6 +7,7 @@ import { useCharacters } from '../hooks/useCharacters'
 import { authClient, useSession } from '../utils/auth-client'
 import type { PortalEvent } from '../utils/portal-types'
 import PortalNavbar from './PortalNavbar'
+import ReportDialog from './ReportDialog'
 import type { TerminalHandle, TerminalSocket } from './Terminal'
 import CharacterToast from './toasts/CharacterToast'
 import EmailToast from './toasts/EmailToast'
@@ -34,14 +35,17 @@ interface MudClientProps {
    * in, so this is what the page believes in the meantime.
    */
   signedInAtLoad: boolean
+  /** Whether this server can send problem reports. */
+  canReport: boolean
 }
 
 /** Which toast, if any, is covering the terminal. */
 type Overlay = 'none' | 'email' | 'characters'
 
-const MudClient = ({ title, signedInAtLoad }: MudClientProps) => {
+const MudClient = ({ title, signedInAtLoad, canReport }: MudClientProps) => {
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState('')
+  const [reporting, setReporting] = useState(false)
   /**
    * Which state of the page the player last dismissed a toast in. The toast to
    * show is worked out from the session and the character list rather than
@@ -325,6 +329,7 @@ const MudClient = ({ title, signedInAtLoad }: MudClientProps) => {
         loading={loading}
         activeCharacterId={activeCharacterId}
         onSignIn={() => setDismissedFor(null)}
+        onReport={canReport ? () => setReporting(true) : undefined}
         onSignOut={() => void signOutAndReset()}
         onSelectCharacter={selectCharacter}
         onAddCharacter={addCharacter}
@@ -375,6 +380,10 @@ const MudClient = ({ title, signedInAtLoad }: MudClientProps) => {
           ))}
         </ToastContainer>
       </div>
+
+      {reporting && (
+        <ReportDialog email={session?.user?.email} onClose={() => setReporting(false)} />
+      )}
     </div>
   )
 }

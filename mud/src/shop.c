@@ -1097,7 +1097,7 @@ int end_read_list(struct shop_buy_data * list, int len, int error)
 void read_line(FILE * shop_f, char *string, void *data)
 {
   if (!get_line(shop_f, buf) || !sscanf(buf, string, data)) {
-    fprintf(stderr, "Error in shop #%d\n", SHOP_NUM(top_shop));
+    log_error("Error in shop #%d\n", SHOP_NUM(top_shop));
     exit(1);
   }
 }

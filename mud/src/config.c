@@ -244,7 +244,9 @@ char *WELC_MESSG =
 
 char *START_MESSG =
 "Welcome!  Type commands for a list of commands and help to get a headstart"
-"\r\n\r\n";
+"\r\n"
+"Found a problem, or have an idea?  Tell us right here: bug <text>, idea <text>"
+"\r\nor typo <text>.\r\n\r\n";
 
 /****************************************************************************/
 /****************************************************************************/

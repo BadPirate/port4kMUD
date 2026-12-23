@@ -2,19 +2,21 @@ import Head from 'next/head'
 import type { GetServerSideProps } from 'next'
 import MudClient from '@/src/components/MudClient'
 import config from '@/src/utils/config'
+import { kaidoEnabled } from '@/src/utils/kaido/client'
 import { readPortalUserId } from '@/src/utils/portal-request'
 
 interface IndexProps {
   title: string
   signedInAtLoad: boolean
+  canReport: boolean
 }
 
-const Index = ({ title, signedInAtLoad }: IndexProps) => (
+const Index = ({ title, signedInAtLoad, canReport }: IndexProps) => (
   <>
     <Head>
       <title>{title}</title>
     </Head>
-    <MudClient title={title} signedInAtLoad={signedInAtLoad} />
+    <MudClient title={title} signedInAtLoad={signedInAtLoad} canReport={canReport} />
   </>
 )
 
@@ -27,6 +29,8 @@ const Index = ({ title, signedInAtLoad }: IndexProps) => (
  * Whether anybody is signed in is read here for the same reason it is read at
  * all: the browser only finds out a round trip after the page is on screen,
  * and the page would rather not offer to sign in somebody who already is.
+ *
+ * The report form is there only if the server can send what is typed into it.
  */
 export const getServerSideProps: GetServerSideProps<IndexProps> = async ({ req }) => {
   const host = (req.headers.host || 'localhost').split(':')[0]
@@ -34,6 +38,7 @@ export const getServerSideProps: GetServerSideProps<IndexProps> = async ({ req }
     props: {
       title: config.SITE_TITLE || `telnet ${host} 4000`,
       signedInAtLoad: Boolean(await readPortalUserId(req)),
+      canReport: kaidoEnabled,
     },
   }
 }

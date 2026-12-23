@@ -30,6 +30,9 @@ cd mud
 bin/circle 4000 > >(sed 's/^/MUD: /') 2> >(sed 's/^/MUDERR: /' >&2) &
 MUD_PID=$!
 echo "MUD server started with PID: $MUD_PID"
+# The web app passes a shutdown on to the game (server/src/utils/stop-game.ts),
+# so that its next start does not take a redeploy for a crash.
+export MUD_PID
 cd ..
 
 # Give the MUD server a moment to initialize

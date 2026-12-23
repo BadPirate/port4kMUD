@@ -93,6 +93,25 @@ SMTP_PASS=<your smtp password>
 SMTP_FROM=Port4k <port4k@example.com>
 ```
 
+### Required for problem reports to work
+
+Players report problems with `bug`, `idea` and `typo` in the game and with
+"Report a problem" on the page. Both go to [Kaido](https://github.com/kaperkunde/kaido),
+the support system, and so do serious errors and crashes the server notices.
+
+```
+KAIDO_URL=https://kaido.example.com
+KAIDO_API_KEY=<the API key of this app in Kaido>
+```
+
+Set both as container variables, not in a file: the game and the web portal each
+read them. Without them the link is hidden, the commands only write to
+`mud/lib/misc/bugs`, `ideas` and `typos`, and no errors are reported.
+
+In Kaido, let the app accept **anonymous** reports. Players in the game, guests
+and the automatic reports have no confirmed address, and Kaido refuses those by
+default.
+
 ### Optional
 
 ```
@@ -159,6 +178,9 @@ Two consequences worth knowing:
 
 The build log is at `/tmp/port4k-copyover-build.log` inside the container.
 
+The help texts live on the `port4kmud-lib` volume, so a redeploy does not update
+them. `copyover main` does, or copy `mud/lib-dist/text/help` over by hand.
+
 ## Backups
 
 Back up the `port4kmud-lib` volume - it holds the world, every player file,
@@ -190,6 +212,11 @@ was not seeded. Confirm `/app/mud/lib-dist` exists in the image and that
 **Deploy fails during `yarn install` or `make`.** The build needs outbound
 network access for the package registry, and `copyover` needs it for
 `github.com`. Check the server's egress rules.
+
+**Reports do not arrive in Kaido.** Look for lines starting with `Kaido:` in
+the logs. "Refused a report with 403" means that the app does not accept
+anonymous reports. Reports on their way are files in
+`/app/mud/lib/etc/reports`.
 
 **Players lost after a redeploy.** The `lib` volume was not mounted, or was
 mounted at the wrong path. It must be exactly `/app/mud/lib`.

@@ -21,6 +21,7 @@
 #include "spells.h"
 #include "house.h"
 #include "screen.h"
+#include "reports.h"
 #include "olc.h"
 #include "copyover_update.h"
 
@@ -3267,11 +3268,12 @@ ACMD(do_copyover)
     /* Ugh, seems it is expected we are 1 step above lib - this may be dangerous! */
     chdir ("..");
 
+	report_stop();
 	execl (EXE_FILE, "circle", buf2, buf, (char *) NULL);
 
 	/* Failed - sucessful exec will not return */
 	
-	perror ("do_copyover: execl");
+	log_perror("do_copyover: execl");
 	send_to_char ("Copyover FAILED!\n\r",ch);
 	
     exit (1); /* too much trouble to try to recover! */
