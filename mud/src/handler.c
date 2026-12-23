@@ -792,9 +792,24 @@ void update_object(struct obj_data * obj, int use)
 }
 
 
+/* Does wearing this object do anything besides giving light? */
+static bool obj_has_affects(struct obj_data * obj)
+{
+  int j;
+
+  if (obj->obj_flags.bitvector)
+    return TRUE;
+  for (j = 0; j < MAX_OBJ_AFFECT; j++)
+    if (obj->affected[j].location != APPLY_NONE && obj->affected[j].modifier)
+      return TRUE;
+  return FALSE;
+}
+
+
 void update_char_objects(struct char_data * ch)
 {
   int i;
+  struct obj_data *light;
 
   if (GET_EQ(ch, WEAR_LIGHT) != NULL)
     if (GET_OBJ_TYPE(GET_EQ(ch, WEAR_LIGHT)) == ITEM_LIGHT)
@@ -806,7 +821,18 @@ void update_char_objects(struct char_data * ch)
 	} else if (i == 0) {
 	  act("Your light sputters out and dies.", FALSE, ch, 0, 0, TO_CHAR);
 	  act("$n's light sputters out and dies.", FALSE, ch, 0, 0, TO_ROOM);
-	  world[ch->in_room].light--;
+	  light = GET_EQ(ch, WEAR_LIGHT);
+	  /* A burnt-out light can't be relit, so get rid of it - unless it is
+	   * still worth wearing for its bonuses.  Say so while the room is
+	   * still lit, or $p would come out as "something". */
+	  if (!obj_has_affects(light)) {
+	    act("$p is used up, and is gone.", FALSE, ch, light, 0,
+		TO_CHAR | TO_SLEEP);
+	    world[ch->in_room].light--;
+	    extract_obj(light);
+	    SET_BIT(PLR_FLAGS(ch), PLR_CRASH);
+	  } else
+	    world[ch->in_room].light--;
 	}
       }
 
