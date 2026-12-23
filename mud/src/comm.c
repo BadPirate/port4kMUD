@@ -77,8 +77,17 @@ int circle_shutdown = 0;	/* clean shutdown */
 int circle_reboot = 0;		/* reboot the game after a shutdown */
 int no_specials = 0;		/* Suppress ass. of special routines */
 int max_players = 0;		/* max descriptors available */
+
+/*
+ * Seconds between the warning and the stop when the process is told to stop.
+ * `docker stop` kills the container after 10 seconds unless told otherwise, so
+ * this has to leave room for saving.
+ */
+#define STOP_WARNING_SECS	5
+
 int tics = 0;			/* for extern checkpointing */
 int scheck = 0;			/* for syntax checking mode */
+static volatile sig_atomic_t stop_requested = 0;	/* set by stopsig() */
 extern int nameserver_is_slow;	/* see config.c */
 extern int auto_save;		/* see config.c */
 extern int autosave_time;	/* see config.c */
@@ -431,6 +440,71 @@ void copyover_recover()
  
 
 
+/*
+ * Write out everything the game holds only in memory, before it stops.
+ *
+ * Unlike Crash_save_all this goes through the character list, not the
+ * descriptor list, and ignores PLR_CRASH: players who lost their link, are in
+ * an editor or are switched into a mob are saved too, and so is experience
+ * gained since the last autosave.
+ */
+static void save_everybody(void)
+{
+  extern struct char_data *character_list;
+  extern void auction_cancel(void);
+  extern void clan_save(int, struct char_data *, int);
+  extern void write_aliases(struct char_data *);
+  extern void Crash_crashsave(struct char_data *);
+  struct descriptor_data stand_in;
+  struct char_file_u stored;
+  struct char_data *ch;
+  int count = 0;
+
+  /* The item on the block is in nobody's inventory until this is done. */
+  auction_cancel();
+
+  for (ch = character_list; ch; ch = ch->next) {
+    if (IS_NPC(ch))
+      continue;
+    write_aliases(ch);
+    Crash_crashsave(ch);
+    if (ch->desc)
+      save_char(ch, NOWHERE);
+    else if (load_char(GET_NAME(ch), &stored) >= 0) {
+      /* save_char wants a descriptor, but only to record the host: lend it one
+       * carrying the host that is on file already. */
+      memset((char *) &stand_in, 0, sizeof(stand_in));
+      strncpy(stand_in.host, stored.host, HOST_LENGTH);
+      ch->desc = &stand_in;
+      save_char(ch, NOWHERE);
+      ch->desc = NULL;
+    }
+    count++;
+  }
+  fflush(player_fl);
+
+  clan_save(YES, 0, NO);
+  House_save_all();
+
+  sprintf(buf, "Saved everybody (%d in the game).", count);
+  log(buf);
+}
+
+
+/* Tell everybody in the game, editors included, that it is about to stop. */
+static void warn_of_stop(void)
+{
+  struct descriptor_data *d;
+
+  sprintf(buf, "\r\n\007*** The server restarts for an update in %d seconds. "
+	  "***\r\n*** Everybody is saved first. Come back in a few minutes! "
+	  "***\r\n", STOP_WARNING_SECS);
+  for (d = descriptor_list; d; d = d->next)
+    if (d->character && d->character->in_room != NOWHERE)
+      SEND_TO_Q(buf, d);
+}
+
+
 /* Init sockets, run game, and cleanup sockets */
 void init_game(int port)
 {
@@ -457,6 +531,8 @@ void init_game(int port)
   log("Entering game loop.");
 
   game_loop(mother_desc);
+
+  save_everybody();
 
   log("Closing all sockets.");
   while (descriptor_list)
@@ -587,7 +663,8 @@ void game_loop(int mother_desc)
   struct timeval last_time, before_sleep, opt_time, process_time, now, timeout;
   char comm[MAX_STRING_LENGTH];
   struct descriptor_data *d, *next_d;
-  int pulse = 0, missed_pulses, maxdesc, aliased;
+  int pulse = 0, missed_pulses, maxdesc, aliased, ready;
+  time_t stop_at = 0;
 
   /* initialize various time values */
   null_time.tv_sec = 0;
@@ -601,12 +678,32 @@ void game_loop(int mother_desc)
   /* The Main Loop.  The Big Cheese.  The Top Dog.  The Head Honcho.  The.. */
   while (!circle_shutdown) {
 
+    /* Told to stop: warn whoever is here, play on for a moment, then leave. */
+    if (stop_requested) {
+      if (!stop_at) {
+	log("Received SIGHUP, SIGINT, or SIGTERM.  Shutting down...");
+	stop_at = time(0) + STOP_WARNING_SECS;
+	warn_of_stop();
+      }
+      if (!descriptor_list || time(0) >= stop_at)
+	break;
+    }
+
     /* Sleep if we don't have any connections */
     if (descriptor_list == NULL) {
       log("No connections.  Going to sleep.");
-      FD_ZERO(&input_set);
-      FD_SET(mother_desc, &input_set);
-      if (select(mother_desc + 1, &input_set, (fd_set *) 0, (fd_set *) 0, NULL) < 0) {
+      /* Look up every second: a signal that lands just before select() does
+       * not interrupt it. */
+      do {
+	FD_ZERO(&input_set);
+	FD_SET(mother_desc, &input_set);
+	timeout.tv_sec = 1;
+	timeout.tv_usec = 0;
+	ready = select(mother_desc + 1, &input_set, (fd_set *) 0, (fd_set *) 0, &timeout);
+      } while (ready == 0 && !stop_requested);
+      if (stop_requested)
+	continue;
+      if (ready < 0) {
 	if (errno == EINTR)
 	  log("Waking up to process signal.");
 	else
@@ -680,6 +777,8 @@ void game_loop(int mother_desc)
 
     /* poll (without blocking) for new input, output, and exceptions */
     if (select(maxdesc + 1, &input_set, &output_set, &exc_set, &null_time) < 0) {
+      if (errno == EINTR)	/* a signal, not a failure */
+	continue;
       perror("Select poll");
       return;
     }
@@ -1988,12 +2087,20 @@ RETSIGTYPE unrestrict_game()
 }
 
 
+/* The hosting, or somebody at the terminal, wants the game to stop.  Only a
+ * flag is safe to set in here; game_loop does the rest. */
+RETSIGTYPE stopsig()
+{
+  stop_requested = 1;
+}
+
+
+#ifdef CIRCLE_OS2
 RETSIGTYPE hupsig()
 {
-  log("Received SIGHUP, SIGINT, or SIGTERM.  Shutting down...");
-  exit(0);			/* perhaps something more elegant should
-				 * substituted */
+  exit(0);
 }
+#endif
 
 
 /*
@@ -2063,9 +2170,9 @@ void signal_setup(void)
 #endif
 
   /* just to be on the safe side: */
-  my_signal(SIGHUP, hupsig);
-  my_signal(SIGINT, hupsig);
-  my_signal(SIGTERM, hupsig);
+  my_signal(SIGHUP, stopsig);
+  my_signal(SIGINT, stopsig);
+  my_signal(SIGTERM, stopsig);
   my_signal(SIGPIPE, SIG_IGN);
   my_signal(SIGALRM, SIG_IGN);
 

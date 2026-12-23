@@ -11,6 +11,7 @@ struct auction_data {
 struct char_data *get_ch_by_id(long idnum);
 void auction_output(char *color, char *black);
 void auction_reset(void);
+void auction_cancel(void);
 void auction_update(void);
 ACMD(do_bid);
 ACMD(do_auction);
