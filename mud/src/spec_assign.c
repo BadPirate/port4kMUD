@@ -85,6 +85,7 @@ void assign_mobiles(void)
   SPECIAL(snake);
   SPECIAL(thief);
   SPECIAL(magic_user);
+  void assign_kings_castle(void);
 
   ASSIGNMOB(1, puff);
 
@@ -280,7 +281,8 @@ void assign_mobiles(void)
   ASSIGNMOB(12031, magic_user);
   ASSIGNMOB(12032, magic_user);
 
-  /* King Welmar's Castle (not covered in castle.c) */
+  /* King Welmar's Castle (most of it is in castle.c) */
+  assign_kings_castle();
   ASSIGNMOB(15015, thief);      /* Ergan... have a better idea? */
   ASSIGNMOB(15032, magic_user); /* Pit Fiend, have something better?  Use it */
 
