@@ -18,6 +18,7 @@ lib/etc/board.*
 pcount
 DELETED
 lib/house/*.house
+lib/text/changes
 misc/bugs
 misc/ideas
 misc/typos

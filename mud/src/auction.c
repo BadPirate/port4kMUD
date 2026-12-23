@@ -448,6 +448,24 @@ void auction_reset(void)
 }
 
 /*
+ * auction_cancel : calls off a running auction, giving the item back to the
+ *		seller and the money back to the bidder.
+ */
+void auction_cancel(void)
+{
+  struct char_data *seller, *bidder;
+
+  if (auction.ticks == AUC_NONE)
+    return;
+
+  if ((bidder = get_ch_by_id(auction.bidder)))
+    GET_GOLD(bidder) += auction.bid;
+  if (auction.obj && (seller = get_ch_by_id(auction.seller)))
+    obj_to_char(auction.obj, seller);
+  auction_reset();
+}
+
+/*
  * get_ch_by_id : given an ID number, searches every descriptor for a
  *		character with that number and returns a pointer to it.
  */

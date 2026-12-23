@@ -28,6 +28,7 @@ mud/config.log
 mud/config.status
 mud/log
 mud/lib-dist
+mud/lib/text/changes
 
 # Local secrets and editor state.
 **/.env.local

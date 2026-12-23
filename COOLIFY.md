@@ -136,6 +136,17 @@ Then open your domain in a browser, and check `telnet mud.example.com 4000`.
 Push to the deployment branch. If you enabled **Automatic Deployment**,
 Coolify rebuilds on the webhook; otherwise press **Redeploy**.
 
+When the old container is told to stop, the game warns everybody who is
+playing, waits 5 seconds, saves them and exits. That fits Docker's default stop
+timeout of 10 seconds; do not set a shorter one, or players are cut off before
+they are saved.
+
+On every start `launch.sh` writes the five most recent changes to `mud/` and
+`server/` into `mud/lib/text/changes`, and the game shows them under the message
+of the day. The history comes from GitHub, up to the commit Coolify passes in
+`SOURCE_COMMIT` if it is set. Without network access the previous list stays.
+`mud/lib/text/motd` itself is never touched, so `tedit motd` is safe to use.
+
 ## Rebuilding from inside the game: `copyover`
 
 An implementor can run `copyover <branch>` in-game. This is not a normal
