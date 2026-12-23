@@ -51,9 +51,6 @@ const optional = {
   // instructions built from the host the browser asked for.
   SITE_TITLE: process.env.SITE_TITLE,
 
-  // The game's process, when launch.sh started it beside this one.
-  MUD_PID: process.env.MUD_PID,
-
   // Kaido, the support system that reports go to. Off unless both are set. The
   // MUD reads the same two from its own environment (see mud/src/reports.c), so
   // they belong in the container's, not only in a file dotenv loads here.

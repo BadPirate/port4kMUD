@@ -19,8 +19,7 @@ void	report_stop(void);
 void	report_pulse(void);
 void	report_flush(void);
 
-/* For signal handlers: these only write to memory. */
-void	report_stop_from_signal(void);
+/* For a signal handler: from here on only memory is written. */
 void	report_abort_from_signal(void);
 
 /* What the game is working on, for the reports about errors and crashes.

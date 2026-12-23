@@ -44,13 +44,13 @@ extern struct time_info_data time_info;
 |* Coded by Sapowox (d90-jkr@nada.kth.se)                             *|
 \**********************************************************************/
 
-#define C_MOB_SPEC(zone,mob) (mob_index[real_mobile(((zone)*100)+(mob))].func)
-
 #define R_MOB(zone, mob) (real_mobile(((zone)*100)+(mob)))
 #define R_OBJ(zone, obj) (real_object(((zone)*100)+(obj)))
 #define R_ROOM(zone, num) (real_room(((zone)*100)+(num)))
 
 #define CASTLE_ITEM(item) (Z_KINGS_C*100+(item))
+
+void ASSIGNMOB(int mob, SPECIAL(fname));
 
 SPECIAL(CastleGuard);
 SPECIAL(James);
@@ -66,35 +66,35 @@ SPECIAL(jerry);
 
 /* Routine assign_kings_castle */
 /* Used to assign function pointers to all mobiles in the Kings Castle */
-/* Add a call to it from spec_assign.c! */
+/* Called from assign_mobiles() in spec_assign.c */
 
 void assign_kings_castle(void)
 {
-  C_MOB_SPEC(Z_KINGS_C, 0) = CastleGuard;   /* Gwydion */
+  ASSIGNMOB(CASTLE_ITEM(0), CastleGuard);   /* Gwydion */
   /* Added the previous line -- Furry */
-  C_MOB_SPEC(Z_KINGS_C, 1) = king_welmar;   /* Our dear friend, the King */
-  C_MOB_SPEC(Z_KINGS_C, 3) = CastleGuard;	/* Jim */
-  C_MOB_SPEC(Z_KINGS_C, 4) = CastleGuard;	/* Brian */
-  C_MOB_SPEC(Z_KINGS_C, 5) = CastleGuard;	/* Mick */
-  C_MOB_SPEC(Z_KINGS_C, 6) = CastleGuard;	/* Matt */
-  C_MOB_SPEC(Z_KINGS_C, 7) = CastleGuard;	/* Jochem */
-  C_MOB_SPEC(Z_KINGS_C, 8) = CastleGuard;	/* Anne */
-  C_MOB_SPEC(Z_KINGS_C, 9) = CastleGuard;	/* Andrew */
-  C_MOB_SPEC(Z_KINGS_C, 10) = CastleGuard;	/* Bertram */
-  C_MOB_SPEC(Z_KINGS_C, 11) = CastleGuard;	/* Jeanette */
-  C_MOB_SPEC(Z_KINGS_C, 12) = peter;	/* Peter */
-  C_MOB_SPEC(Z_KINGS_C, 13) = training_master;	/* The training master */
-  C_MOB_SPEC(Z_KINGS_C, 16) = James;	/* James the Butler */
-  C_MOB_SPEC(Z_KINGS_C, 17) = cleaning;	/* Ze Cleaning Fomen */
-  C_MOB_SPEC(Z_KINGS_C, 20) = tim;	/* Tim, Tom's twin */
-  C_MOB_SPEC(Z_KINGS_C, 21) = tom;	/* Tom, Tim's twin */
-  C_MOB_SPEC(Z_KINGS_C, 24) = DicknDavid;	/* Dick, guard of the
+  ASSIGNMOB(CASTLE_ITEM(1), king_welmar);   /* Our dear friend, the King */
+  ASSIGNMOB(CASTLE_ITEM(3), CastleGuard);	/* Jim */
+  ASSIGNMOB(CASTLE_ITEM(4), CastleGuard);	/* Brian */
+  ASSIGNMOB(CASTLE_ITEM(5), CastleGuard);	/* Mick */
+  ASSIGNMOB(CASTLE_ITEM(6), CastleGuard);	/* Matt */
+  ASSIGNMOB(CASTLE_ITEM(7), CastleGuard);	/* Jochem */
+  ASSIGNMOB(CASTLE_ITEM(8), CastleGuard);	/* Anne */
+  ASSIGNMOB(CASTLE_ITEM(9), CastleGuard);	/* Andrew */
+  ASSIGNMOB(CASTLE_ITEM(10), CastleGuard);	/* Bertram */
+  ASSIGNMOB(CASTLE_ITEM(11), CastleGuard);	/* Jeanette */
+  ASSIGNMOB(CASTLE_ITEM(12), peter);	/* Peter */
+  ASSIGNMOB(CASTLE_ITEM(13), training_master);	/* The training master */
+  ASSIGNMOB(CASTLE_ITEM(16), James);	/* James the Butler */
+  ASSIGNMOB(CASTLE_ITEM(17), cleaning);	/* Ze Cleaning Fomen */
+  ASSIGNMOB(CASTLE_ITEM(20), tim);	/* Tim, Tom's twin */
+  ASSIGNMOB(CASTLE_ITEM(21), tom);	/* Tom, Tim's twin */
+  ASSIGNMOB(CASTLE_ITEM(24), DicknDavid);	/* Dick, guard of the
 						 * Treasury */
-  C_MOB_SPEC(Z_KINGS_C, 25) = DicknDavid;	/* David, Dicks brother */
-  C_MOB_SPEC(Z_KINGS_C, 26) = jerry;	/* Jerry, the Gambler */
-  C_MOB_SPEC(Z_KINGS_C, 27) = CastleGuard;	/* Michael */
-  C_MOB_SPEC(Z_KINGS_C, 28) = CastleGuard;	/* Hans */
-  C_MOB_SPEC(Z_KINGS_C, 29) = CastleGuard;	/* Boris */
+  ASSIGNMOB(CASTLE_ITEM(25), DicknDavid);	/* David, Dicks brother */
+  ASSIGNMOB(CASTLE_ITEM(26), jerry);	/* Jerry, the Gambler */
+  ASSIGNMOB(CASTLE_ITEM(27), CastleGuard);	/* Michael */
+  ASSIGNMOB(CASTLE_ITEM(28), CastleGuard);	/* Hans */
+  ASSIGNMOB(CASTLE_ITEM(29), CastleGuard);	/* Boris */
 }
 
 

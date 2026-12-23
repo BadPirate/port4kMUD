@@ -14,7 +14,6 @@ import { ensureMudServerRunning } from './src/utils/mud-server'
 import { checkKaidoConfiguration } from './src/utils/kaido/client'
 import { startGameReports } from './src/utils/kaido/game-spool'
 import { noteGameUnreachable } from './src/utils/kaido/game-watch'
-import { stopGameOnShutdown } from './src/utils/stop-game'
 import discordConfig from './src/utils/discord/config'
 import { startDiscordBridge } from './src/utils/discord/bot'
 
@@ -36,8 +35,6 @@ const activeBridges = new Map<string, MudBridge>()
 // Fails fast on a production deployment that has not been given a secret,
 // before anything can sign a session with a default one.
 assertRuntimeSecrets()
-
-stopGameOnShutdown()
 
 // Prepare the application before starting the server
 nextApp.prepare().then(async () => {

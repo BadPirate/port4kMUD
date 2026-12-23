@@ -14,7 +14,7 @@ const ALLOWED: RegExp[] = [
   /^\s+(Mobiles|Shopkeepers|Objects|Rooms|Spells)\.$/,
   /^\s+(Current Gametime: |\d+ players in database|\d+ bytes read|Mail (file read|boot failed))/,
   /^(Signal trapping|Entering game loop|Closing all sockets|Rebooting|Normal termination)/,
-  /^(Received SIGHUP|Copyover recovery initiated|Copyover file not found|Quick boot mode)/,
+  /^(Received SIGHUP|Copyover recovery initiated|Saved everybody|Copyover file not found|Quick boot mode)/,
   /^(House control file does not exist|Mail file non-existant|No playerfile|Done\.$)/,
   // Running.
   /^(No connections\. {2}Going to sleep|New connection\. {2}Waking up|Waking up to process)/,

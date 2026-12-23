@@ -40,6 +40,7 @@ extern char *credits;
 extern char *news;
 extern char *info;
 extern char *motd;
+extern char *changes;
 extern char *imotd;
 extern char player_cmd[];
 extern char wizlist_cmd[];
@@ -1612,7 +1613,12 @@ ACMD(do_gen_ps)
     page_string(ch->desc, policies, 0);
     break;
   case SCMD_MOTD:
-    page_string(ch->desc, motd, 0);
+    {
+      char both[2 * MAX_STRING_LENGTH];
+
+      snprintf(both, sizeof(both), "%s%s", motd, changes ? changes : "");
+      page_string(ch->desc, both, 1);
+    }
     break;
   case SCMD_IMOTD:
     page_string(ch->desc, imotd, 0);

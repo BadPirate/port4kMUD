@@ -81,7 +81,7 @@ its own environment, so export them where `bin/circle` starts too.
 - An error is reported once a day for each kind, with a count, five minutes
   after it first shows up; ten a day in all (`errors.ts`).
 - A crash is noticed by the game's next start, from what the last run left on
-  disk. `launch.sh` and `stop-game.ts` see to it that a redeploy is no crash.
+  disk. A redeploy is no crash: `launch.sh` lets the game stop by itself.
 - Of the game's log only the lines listed in `redact.ts` are sent. Add a new
   line there once you have checked that it cannot hold a name, an address or
   something a player typed.

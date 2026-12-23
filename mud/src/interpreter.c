@@ -29,6 +29,7 @@
 #include "reports.h"
 
 extern char *motd;
+extern char *changes;
 extern char *imotd;
 extern char *background;
 extern char *MENU;
@@ -1795,8 +1796,11 @@ void nanny(struct descriptor_data *d, char *arg)
 
       if (GET_LEVEL(d->character) >= LVL_IMMORT)
 	SEND_TO_Q(imotd, d);
-      else
+      else {
 	SEND_TO_Q(motd, d);
+	if (changes)
+	  SEND_TO_Q(changes, d);
+      }
       if((counterfile  = fopen("../lib/pcount","r"))) {
         fscanf(counterfile, "%d", &counter);
         sprintf(to_counter, "there have been %d connections since 6/26/98\r\n", counter);
@@ -1941,6 +1945,8 @@ void nanny(struct descriptor_data *d, char *arg)
     init_char(d->character);
     save_char(d->character, NOWHERE);
     SEND_TO_Q(motd, d);
+    if (changes)
+      SEND_TO_Q(changes, d);
     SEND_TO_Q("\r\n\n*** PRESS RETURN: ", d);
     STATE(d) = CON_RMOTD;
 

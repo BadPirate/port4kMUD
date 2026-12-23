@@ -7,7 +7,7 @@ CC = gcc
 # Any special flags you want to pass to the compiler
 # Following two lines will enable glibc2 compiles
 GLIBC=
-LIBFILES=-lcrypt
+LIBFILES=
 MYFLAGS = -Wall $(GLIBC)
 
 #flags for profiling (see hacker.doc for more information)
@@ -21,7 +21,7 @@ CFLAGS = -g -O2 -std=gnu89 $(MYFLAGS) $(PROFILE)
 
 OBJFILES = comm.o act.comm.o act.informative.o act.movement.o act.item.o \
 	act.offensive.o act.other.o act.social.o act.wizard.o ban.o boards.o \
-	class.o config.o constants.o db.o fight.o graph.o handler.o \
+	castle.o class.o config.o constants.o db.o fight.o graph.o handler.o \
 	house.o interpreter.o limits.o magic.o mail.o mobact.o modify.o \
 	objsave.o olc.o shop.o spec_assign.o spec_procs.o spell_parser.o \
 	auction.o alias.o redit.o oedit.o zedit.o medit.o sedit.o \
@@ -144,6 +144,9 @@ ban.o: ban.c conf.h sysdep.h structs.h utils.h comm.h interpreter.h handler.h db
 boards.o: boards.c conf.h sysdep.h structs.h utils.h comm.h db.h boards.h \
   interpreter.h handler.h
 	$(CC) -c $(CFLAGS) boards.c
+castle.o: castle.c conf.h sysdep.h structs.h utils.h comm.h interpreter.h \
+  handler.h db.h spells.h
+	$(CC) -c $(CFLAGS) castle.c
 class.o: class.c conf.h sysdep.h structs.h db.h utils.h spells.h interpreter.h
 	$(CC) -c $(CFLAGS) class.c
 color.o: color.c conf.h

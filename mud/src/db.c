@@ -73,6 +73,7 @@ sh_int r_frozen_start_room;	/* rnum of frozen start room	 */
 char *credits = NULL;		/* game credits			 */
 char *news = NULL;		/* mud news			 */
 char *motd = NULL;		/* message of the day - mortals */
+char *changes = NULL;		/* recent changes, shown after motd */
 char *imotd = NULL;		/* message of the day - immorts */
 char *help = NULL;		/* help screen			 */
 char *info = NULL;		/* info page			 */
@@ -151,6 +152,16 @@ void reboot_wizlists(void)
 }
 
 
+/* launch.sh writes this file at every start.  It is kept apart from the motd so
+ * that what the gods write there with tedit is never overwritten, and it is
+ * absent when the game is started by hand. */
+static void load_changes(void)
+{
+  if (access(CHANGES_FILE, R_OK) == 0)
+    file_to_string_alloc(CHANGES_FILE, &changes);
+}
+
+
 ACMD(do_reboot)
 {
   int i;
@@ -169,6 +180,7 @@ ACMD(do_reboot)
     file_to_string_alloc(POLICIES_FILE, &policies);
     file_to_string_alloc(HANDBOOK_FILE, &handbook);
     file_to_string_alloc(BACKGROUND_FILE, &background);
+    load_changes();
   } else if (!str_cmp(arg, "wizlist"))
     file_to_string_alloc(WIZLIST_FILE, &wizlist);
   else if (!str_cmp(arg, "immlist"))
@@ -177,8 +189,10 @@ ACMD(do_reboot)
     file_to_string_alloc(NEWS_FILE, &news);
   else if (!str_cmp(arg, "credits"))
     file_to_string_alloc(CREDITS_FILE, &credits);
-  else if (!str_cmp(arg, "motd"))
+  else if (!str_cmp(arg, "motd")) {
     file_to_string_alloc(MOTD_FILE, &motd);
+    load_changes();
+  }
   else if (!str_cmp(arg, "imotd"))
     file_to_string_alloc(IMOTD_FILE, &imotd);
   else if (!str_cmp(arg, "help"))
@@ -277,6 +291,7 @@ void boot_db(void)
   file_to_string_alloc(POLICIES_FILE, &policies);
   file_to_string_alloc(HANDBOOK_FILE, &handbook);
   file_to_string_alloc(BACKGROUND_FILE, &background);
+  load_changes();
 
 
   boot_world();

@@ -253,12 +253,6 @@ void report_stop(void)
   run->state = STATE_STOPPED;
 }
 
-void report_stop_from_signal(void)
-{
-  in_signal = 1;
-  run->state = STATE_STOPPED;
-}
-
 /* About to abort: keep what is logged for the next start, send nothing. */
 void report_abort_from_signal(void)
 {
