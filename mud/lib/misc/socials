@@ -793,6 +793,16 @@ No one with that name is present.
 You wink at yourself?? -- what are you up to?
 $n winks at $mself -- something strange is going on...
 
+woot 0 0
+You throw your arms in the air and shout, 'WOOT!'
+$n throws $s arms in the air and shouts, 'WOOT!'
+You give $N a mighty 'WOOT!'
+$n gives $N a mighty 'WOOT!'
+$n gives you a mighty 'WOOT!'
+Woot for whom? They don't seem to be here.
+You woot for yourself.  Somebody has to!
+$n woots loudly for $mself.
+
 worship 0 5
 You find yourself head-down in the dirt, worshipping.
 $n starts worshipping nothing at all.
