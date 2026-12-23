@@ -2427,6 +2427,9 @@ void init_char(struct char_data * ch)
 
   /* Set default color to "complete" - both color flags enabled */
   SET_BIT(PRF_FLAGS(ch), PRF_COLOR_1 | PRF_COLOR_2);
+
+  /* New players see the exits of each room; "autoexit" turns this off */
+  SET_BIT(PRF_FLAGS(ch), PRF_AUTOEXIT);
   
   for (i = 1; i <= MAX_SKILLS; i++) {
     if (GET_LEVEL(ch) < LVL_IMPL)

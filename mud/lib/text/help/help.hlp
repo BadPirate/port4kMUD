@@ -220,7 +220,8 @@ Usage: autoexit
 
 Toggles the automatic display of currently available exits.  Not all
 possible exits will be displayed, only those immediately available.
-If a door is closed it will not show up as a possible exit.
+If a door is closed it will not show up as a possible exit.  New
+characters start with this on.
 
 See also: TOGGLE
 #

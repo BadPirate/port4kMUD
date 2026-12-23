@@ -409,8 +409,10 @@ void do_auto_exits(struct char_data * ch)
 
   for (door = 0; door < NUM_OF_DIRS; door++)
     if (EXIT(ch, door) && EXIT(ch, door)->to_room != NOWHERE &&
-	!IS_SET(EXIT(ch, door)->exit_info, EX_CLOSED))
-      sprintf(buf, "%s%s ", buf, AEdirs[door]);
+	!IS_SET(EXIT(ch, door)->exit_info, EX_CLOSED)) {
+      strcat(buf, AEdirs[door]);
+      strcat(buf, " ");
+    }
 
   sprintf(buf2, "%s[ Exits: %s]%s\r\n", CCCYN(ch, C_NRM),
 	  *buf ? buf : "None! ", CCNRM(ch, C_NRM));
