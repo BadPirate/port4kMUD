@@ -162,7 +162,9 @@ they are saved.
 
 On every start `launch.sh` writes the five most recent changes to `mud/` and
 `server/` into `mud/lib/text/changes`, and the game shows them under the message
-of the day. The history comes from GitHub, up to the commit Coolify passes in
+of the day. It takes the `Players:` lines of the commit messages, or the subject
+where there are none (see [mud/README.md](mud/README.md#telling-players-about-a-change)).
+The history comes from GitHub, up to the commit Coolify passes in
 `SOURCE_COMMIT` if it is set. Without network access the previous list stays.
 `mud/lib/text/motd` itself is never touched, so `tedit motd` is safe to use.
 
