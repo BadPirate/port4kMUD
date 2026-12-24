@@ -294,9 +294,7 @@ void assign_mobiles(void)
 
  /* KEVIN'S MOBS */
   ASSIGNMOB(158, corpse_guy);
-  ASSIGNMOB(1111, magic_user);
   ASSIGNMOB(164, gamble_master);
-  ASSIGNMOB(1103, temple_cleric);
   ASSIGNMOB(101, temple_cleric);
   ASSIGNMOB(2401, temple_cleric);
   ASSIGNMOB(150, quest_token_master);
