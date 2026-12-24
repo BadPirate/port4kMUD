@@ -61,6 +61,19 @@ Some time in 1997 a MUD (Multi User Dungeon) was launched under the name “AAA 
     ```
     (Replace `localhost` with the server's IP/hostname if running remotely, and `4000` if you used a different port).
 
+## Telling Players About a Change
+
+The game lists the five most recent changes under the message of the day. `launch.sh` makes that list from the commits that touch `mud/` or `server/`. Say in the commit message what the change means for somebody who plays, in plain words, with one `Players:` line for each thing worth telling:
+
+```
+Give the woot social its missing messages
+
+Players: The woot emote works now. Try it alone or on another
+  player.
+```
+
+An entry may go on in indented lines, as above. Write `Players: none` for work that players do not notice. A commit without such a line is listed by its subject.
+
 ## Documentation
 
 Most of the documentation can be found in the `doc/` directory. Please note that some of it might be outdated relative to the current state of the code.
