@@ -30,6 +30,7 @@
 
 extern char *motd;
 extern char *changes;
+extern char *ichanges;
 extern char *imotd;
 extern char *background;
 extern char *MENU;
@@ -1794,9 +1795,11 @@ void nanny(struct descriptor_data *d, char *arg)
       if (perform_dupe_check(d))
 	return;
 
-      if (GET_LEVEL(d->character) >= LVL_IMMORT)
+      if (GET_LEVEL(d->character) >= LVL_IMMORT) {
 	SEND_TO_Q(imotd, d);
-      else {
+	if (ichanges)
+	  SEND_TO_Q(ichanges, d);
+      } else {
 	SEND_TO_Q(motd, d);
 	if (changes)
 	  SEND_TO_Q(changes, d);

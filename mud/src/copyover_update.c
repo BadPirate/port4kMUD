@@ -310,14 +310,14 @@ int copyover_update_source(const char *branch, int confirmed,
 
   report_status(status_cb, status_ctx, "Build succeeded.\r\n");
 
-  /* The new game reads the list of recent changes when it boots, so write it
+  /* The new game reads the lists of recent changes when it boots, so write them
    * now: launch.sh does so only when the container starts. Not before the
-   * build, or a failed one would leave changes on the list that are not live. */
+   * build, or a failed one would leave changes on them that are not live. */
   {
     char *argv[] = { "../recent-changes.sh", tmpdir, NULL };
     if (run_logged_command(argv, BUILD_LOG_PATH, NULL) != 0)
       report_status(status_cb, status_ctx,
-                    "Could not update the recent changes; keeping the previous list.\r\n");
+                    "Could not update the recent changes; keeping the previous lists.\r\n");
   }
 
   {

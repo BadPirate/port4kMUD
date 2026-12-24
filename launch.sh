@@ -23,10 +23,11 @@ if [ ! -f mud/lib/text/motd ]; then
   fi
 fi
 
-# Write the list of recent changes that the game shows under its message of the
-# day. A copyover runs the same script. It must not stop the game from starting.
-echo "===== Updating the list of recent changes ====="
-mud/recent-changes.sh || echo "Could not read the recent changes; keeping the previous list"
+# Write the lists of recent changes that the game shows under its message of the
+# day, one for players and one for immortals. A copyover runs the same script.
+# It must not stop the game from starting.
+echo "===== Updating the lists of recent changes ====="
+mud/recent-changes.sh || echo "Could not read the recent changes; keeping the previous lists"
 
 # This script stays PID 1 and gets the SIGTERM a redeploy sends. The game goes
 # first, while the web client can still show its players the warning; it warns

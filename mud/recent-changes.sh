@@ -1,6 +1,6 @@
 #!/bin/bash
-# Write the list of recent changes that the game shows under its message of the
-# day, to lib/text/changes.
+# Write the lists of recent changes that the game shows under its message of the
+# day: lib/text/changes for players and lib/text/ichanges for immortals.
 #
 #   recent-changes.sh          at a start, from launch.sh
 #   recent-changes.sh <clone>  at a copyover, from src/copyover_update.c, with
@@ -10,18 +10,20 @@
 # Coolify deletes it before building), so there the history comes from GitHub,
 # the same public repository that `copyover` pulls from. Coolify names the
 # deployed commit in SOURCE_COMMIT, which keeps newer, undeployed commits off
-# the list. Only commits that touch mud/ or server/ count, not CI or deployment.
+# the lists. Only commits that touch mud/ or server/ count, not CI or deployment.
 #
-# A copyover replaces the game but not the web portal. So its list has the
+# A copyover replaces the game but not the web portal. So its lists have the
 # commits to mud/ in the clone, and those to server/ only up to SOURCE_COMMIT;
 # where that is not known, none.
 #
 # Commit subjects are written for developers, so a commit says what it means for
 # players in "Players:" lines in its message, one entry each; an entry may go on
 # in indented lines. "Players: none" keeps the commit off the list. A commit
-# without such a line is listed by its subject. See README.md.
+# without such a line is listed by its subject. "Immortals:" lines work the same
+# way for the immortals' list, except that a commit without one is not on it.
+# See README.md.
 #
-# On any failure the previous list stays in place and the exit status is not 0.
+# On any failure the previous lists stay in place and the exit status is not 0.
 cd "$(dirname "$0")" || exit 1
 
 # The newest commits to path $3, as seen from revision $2 of repository $1.
@@ -30,8 +32,8 @@ commits_to() {
 }
 
 update_recent_changes() {
-  local out=lib/text/changes repo=${1:-..} tmp="" rev=HEAD web_rev=HEAD deployed=""
-  local commits log list
+  local repo=${1:-..} tmp="" rev=HEAD web_rev=HEAD deployed=""
+  local commits log
   if [ -z "${1:-}" ] && [ ! -e ../.git ]; then
     tmp=$(mktemp -d) || return 1
     repo=$tmp
@@ -62,10 +64,21 @@ update_recent_changes() {
   [ -z "$tmp" ] || rm -rf "$tmp"
   [ -n "$log" ] || return 1
 
+  # Nothing for the immortals is normal, not a failure.
+  write_changes Immortals "Most recent changes for immortals:" \
+    lib/text/ichanges "$log" || true
+  write_changes Players "Most recent changes:" lib/text/changes "$log"
+}
+
+# write_changes <label> <heading> <file> <log>: write the list of the entries
+# that the commits in the log have under "<label>:".
+write_changes() {
+  local label=$1 heading=$2 out=$3 log=$4 list
+
   # \001 starts a commit, \002 ends its date.
-  list=$(printf '%s\n' "$log" | LC_ALL=C awk '
+  list=$(printf '%s\n' "$log" | LC_ALL=C awk -v label="$label:" '
     function finish(   i) {
-      if (!notes && subject != "") note[++notes] = subject
+      if (!notes && subject != "" && label == "Players:") note[++notes] = subject
       for (i = 1; i <= notes; i++)
         if (tolower(note[i]) !~ /^(none\.?)?$/ && shown++ < 5) print date note[i]
       notes = open = 0
@@ -78,7 +91,12 @@ update_recent_changes() {
       sub(/ \(#[0-9]+\)$/, "", subject)
       next
     }
-    /^Players:/ { sub(/^Players:[ \t]*/, ""); note[++notes] = $0; open = 1; next }
+    index($0, label) == 1 {
+      $0 = substr($0, length(label) + 1)
+      sub(/^[ \t]+/, "")
+      note[++notes] = $0; open = 1
+      next
+    }
     open && /^[ \t]+[^ \t]/ { sub(/^[ \t]+/, ""); note[notes] = note[notes] " " $0; next }
     { open = 0 }
     END { finish() }')
@@ -87,7 +105,7 @@ update_recent_changes() {
   # Drop anything a telnet client may not show, keep "&x" from being read as a
   # colour code, and indent the lines an entry goes on in, as in the motd.
   {
-    printf '\nMost recent changes:\n'
+    printf '\n%s\n' "$heading"
     printf '%s\n' "$list" | LC_ALL=C tr -cd '\n\040-\176' |
       sed -e 's/&\([^ ]\)/\& \1/g' | fold -s -w 76 |
       sed -e 's/ *$//' -e '/^\[ .* \] /!s/^/  /'

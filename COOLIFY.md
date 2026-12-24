@@ -165,8 +165,10 @@ On every start `mud/recent-changes.sh` writes the five most recent changes to
 of the day. It takes the `Players:` lines of the commit messages, or the subject
 where there are none (see [mud/README.md](mud/README.md#telling-players-about-a-change)).
 The history comes from GitHub, up to the commit Coolify passes in
-`SOURCE_COMMIT` if it is set. Without network access the previous list stays.
-`mud/lib/text/motd` itself is never touched, so `tedit motd` is safe to use.
+`SOURCE_COMMIT` if it is set. Without network access the previous lists stay.
+The `Immortals:` lines go to `mud/lib/text/ichanges` in the same way, shown under
+the immortal message of the day. `mud/lib/text/motd` and `imotd` themselves are
+never touched, so `tedit motd` and `tedit imotd` are safe to use.
 
 ## Rebuilding from inside the game: `copyover`
 
@@ -185,7 +187,7 @@ Consequences worth knowing:
   volume, so it survives until the next redeploy or container restart - at
   which point the image's own binary comes back. Merge the branch and redeploy
   to make a change permanent.
-- It also rewrites the recent changes under the message of the day, from the
+- It also rewrites both lists of recent changes (players and immortals), from the
   history of that branch. The web portal is not part of a `copyover`, so changes
   to `server/` are listed only up to `SOURCE_COMMIT`, and not at all without it.
 - If the branch's `lib/world` differs from the live world, `copyover` stops and

@@ -74,6 +74,7 @@ char *credits = NULL;		/* game credits			 */
 char *news = NULL;		/* mud news			 */
 char *motd = NULL;		/* message of the day - mortals */
 char *changes = NULL;		/* recent changes, shown after motd */
+char *ichanges = NULL;		/* the same for immorts, after imotd */
 char *imotd = NULL;		/* message of the day - immorts */
 char *help = NULL;		/* help screen			 */
 char *info = NULL;		/* info page			 */
@@ -152,13 +153,16 @@ void reboot_wizlists(void)
 }
 
 
-/* recent-changes.sh writes this file at every start and copyover.  It is kept
- * apart from the motd so that what the gods write there with tedit is never
- * overwritten, and it is absent when the game is started by hand. */
+/* recent-changes.sh writes these files at every start and copyover.  They are
+ * kept apart from the motd and imotd so that what the gods write there with
+ * tedit is never overwritten, and they are absent when the game is started by
+ * hand. */
 static void load_changes(void)
 {
   if (access(CHANGES_FILE, R_OK) == 0)
     file_to_string_alloc(CHANGES_FILE, &changes);
+  if (access(ICHANGES_FILE, R_OK) == 0)
+    file_to_string_alloc(ICHANGES_FILE, &ichanges);
 }
 
 
@@ -193,8 +197,10 @@ ACMD(do_reboot)
     file_to_string_alloc(MOTD_FILE, &motd);
     load_changes();
   }
-  else if (!str_cmp(arg, "imotd"))
+  else if (!str_cmp(arg, "imotd")) {
     file_to_string_alloc(IMOTD_FILE, &imotd);
+    load_changes();
+  }
   else if (!str_cmp(arg, "help"))
     file_to_string_alloc(HELP_PAGE_FILE, &help);
   else if (!str_cmp(arg, "info"))

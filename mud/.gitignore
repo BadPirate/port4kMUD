@@ -19,6 +19,7 @@ pcount
 DELETED
 lib/house/*.house
 lib/text/changes
+lib/text/ichanges
 misc/bugs
 misc/ideas
 misc/typos
