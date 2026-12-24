@@ -23,22 +23,25 @@ if [ ! -f mud/lib/text/motd ]; then
   fi
 fi
 
-# Write the list of recent changes that the game shows under its message of the
-# day. A checkout knows its own history; the image has no .git (and Coolify
-# deletes it before building), so there the history comes from GitHub, the same
-# public repository that `copyover` pulls from. Coolify names the deployed
-# commit in SOURCE_COMMIT, which keeps newer, undeployed commits off the list.
+# Write the lists of recent changes that the game shows under its message of the
+# day, one for players and one for immortals. A checkout knows its own history;
+# the image has no .git (and Coolify deletes it before building), so there the
+# history comes from GitHub, the same public repository that `copyover` pulls
+# from. Coolify names the deployed commit in SOURCE_COMMIT, which keeps newer,
+# undeployed commits off the lists.
 # Only commits that touch mud/ or server/ count, not CI or deployment.
 #
 # Commit subjects are written for developers, so a commit says what it means for
 # players in "Players:" lines in its message, one entry each; an entry may go on
 # in indented lines. "Players: none" keeps the commit off the list. A commit
-# without such a line is listed by its subject. See mud/README.md.
+# without such a line is listed by its subject. "Immortals:" lines work the same
+# way for the immortals' list, except that a commit without one is not on it.
+# See mud/README.md.
 #
-# Nothing here may stop the game from starting: on any failure the list from the
-# previous start stays in place.
+# Nothing here may stop the game from starting: on any failure the lists from
+# the previous start stay in place.
 update_recent_changes() {
-  local out=mud/lib/text/changes repo=. tmp="" rev=HEAD log list
+  local repo=. tmp="" rev=HEAD log
   if [ ! -e .git ]; then
     tmp=$(mktemp -d) || return 1
     repo=$tmp
@@ -58,10 +61,21 @@ update_recent_changes() {
   [ -z "$tmp" ] || rm -rf "$tmp"
   [ -n "$log" ] || return 1
 
+  # Nothing for the immortals is normal, not a failure.
+  write_changes Immortals "Most recent changes for immortals:" \
+    mud/lib/text/ichanges "$log" || true
+  write_changes Players "Most recent changes:" mud/lib/text/changes "$log"
+}
+
+# write_changes <label> <heading> <file> <log>: write the list of the entries
+# that the commits in the log have under "<label>:".
+write_changes() {
+  local label=$1 heading=$2 out=$3 log=$4 list
+
   # \001 starts a commit, \002 ends its date.
-  list=$(printf '%s\n' "$log" | LC_ALL=C awk '
+  list=$(printf '%s\n' "$log" | LC_ALL=C awk -v label="$label:" '
     function finish(   i) {
-      if (!notes && subject != "") note[++notes] = subject
+      if (!notes && subject != "" && label == "Players:") note[++notes] = subject
       for (i = 1; i <= notes; i++)
         if (tolower(note[i]) !~ /^(none\.?)?$/ && shown++ < 5) print date note[i]
       notes = open = 0
@@ -74,7 +88,12 @@ update_recent_changes() {
       sub(/ \(#[0-9]+\)$/, "", subject)
       next
     }
-    /^Players:/ { sub(/^Players:[ \t]*/, ""); note[++notes] = $0; open = 1; next }
+    index($0, label) == 1 {
+      $0 = substr($0, length(label) + 1)
+      sub(/^[ \t]+/, "")
+      note[++notes] = $0; open = 1
+      next
+    }
     open && /^[ \t]+[^ \t]/ { sub(/^[ \t]+/, ""); note[notes] = note[notes] " " $0; next }
     { open = 0 }
     END { finish() }')
@@ -83,14 +102,14 @@ update_recent_changes() {
   # Drop anything a telnet client may not show, keep "&x" from being read as a
   # colour code, and indent the lines an entry goes on in, as in the motd.
   {
-    printf '\nMost recent changes:\n'
+    printf '\n%s\n' "$heading"
     printf '%s\n' "$list" | LC_ALL=C tr -cd '\n\040-\176' |
       sed -e 's/&\([^ ]\)/\& \1/g' | fold -s -w 76 |
       sed -e 's/ *$//' -e '/^\[ .* \] /!s/^/  /'
   } > "$out.new" && mv "$out.new" "$out"
 }
-echo "===== Updating the list of recent changes ====="
-update_recent_changes || echo "Could not read the recent changes; keeping the previous list"
+echo "===== Updating the lists of recent changes ====="
+update_recent_changes || echo "Could not read the recent changes; keeping the previous lists"
 
 # This script stays PID 1 and gets the SIGTERM a redeploy sends. The game goes
 # first, while the web client can still show its players the warning; it warns

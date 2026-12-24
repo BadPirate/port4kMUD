@@ -74,6 +74,15 @@ Players: The woot emote works now. Try it alone or on another
 
 An entry may go on in indented lines, as above. Write `Players: none` for work that players do not notice. A commit without such a line is listed by its subject.
 
+Immortals have a list of their own under the immortal message of the day (`imotd`). Tell them about new or changed immortal commands, building tools and the like with `Immortals:` lines, which are written the same way:
+
+```
+Players: none
+Immortals: The reload command takes "imotd" now.
+```
+
+A commit without an `Immortals:` line is not on that list. An `Immortals:` line does not keep the commit off the players' list; only `Players: none` does.
+
 ## Documentation
 
 Most of the documentation can be found in the `doc/` directory. Please note that some of it might be outdated relative to the current state of the code.

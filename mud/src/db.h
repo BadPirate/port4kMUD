@@ -32,6 +32,7 @@
 #define NEWS_FILE	"text/news"	/* for the 'news' command	*/
 #define MOTD_FILE	"text/motd"	/* messages of the day / mortal	*/
 #define CHANGES_FILE	"text/changes"	/* recent changes, by launch.sh	*/
+#define ICHANGES_FILE	"text/ichanges"	/* the same, for immortals	*/
 #define IMOTD_FILE	"text/imotd"	/* messages of the day / immort	*/
 #define HELP_PAGE_FILE	"text/help/screen" /* for HELP <CR>		*/
 #define INFO_FILE	"text/info"	/* for INFO			*/
