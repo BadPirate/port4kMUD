@@ -63,7 +63,7 @@ Some time in 1997 a MUD (Multi User Dungeon) was launched under the name “AAA 
 
 ## Telling Players About a Change
 
-The game lists the five most recent changes under the message of the day. `launch.sh` makes that list from the commits that touch `mud/` or `server/`. Say in the commit message what the change means for somebody who plays, in plain words, with one `Players:` line for each thing worth telling:
+The game lists the five most recent changes under the message of the day. `recent-changes.sh` makes that list from the commits that touch `mud/` or `server/`, at every start and at every `copyover`. Say in the commit message what the change means for somebody who plays, in plain words, with one `Players:` line for each thing worth telling:
 
 ```
 Give the woot social its missing messages

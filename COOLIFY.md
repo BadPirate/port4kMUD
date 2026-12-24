@@ -160,8 +160,8 @@ playing, waits 5 seconds, saves them and exits. That fits Docker's default stop
 timeout of 10 seconds; do not set a shorter one, or players are cut off before
 they are saved.
 
-On every start `launch.sh` writes the five most recent changes to `mud/` and
-`server/` into `mud/lib/text/changes`, and the game shows them under the message
+On every start `mud/recent-changes.sh` writes the five most recent changes to
+`mud/` and `server/` into `mud/lib/text/changes`, and the game shows them under the message
 of the day. It takes the `Players:` lines of the commit messages, or the subject
 where there are none (see [mud/README.md](mud/README.md#telling-players-about-a-change)).
 The history comes from GitHub, up to the commit Coolify passes in
@@ -178,7 +178,7 @@ repository, runs `autoconf`, `./configure` and `make`, and only then execs the
 new binary, handing it the live player sockets. Nobody gets disconnected, but
 the game freezes for the length of the build.
 
-Two consequences worth knowing:
+Consequences worth knowing:
 
 - The container needs the C toolchain (`gcc`, `make`, `autoconf`) and `git` at
   runtime, which is why the image carries them. They are also the reason the
@@ -187,6 +187,9 @@ Two consequences worth knowing:
   volume, so it survives until the next redeploy or container restart - at
   which point the image's own binary comes back. Merge the branch and redeploy
   to make a change permanent.
+- It also rewrites both lists of recent changes (players and immortals), from the
+  history of that branch. The web portal is not part of a `copyover`, so changes
+  to `server/` are listed only up to `SOURCE_COMMIT`, and not at all without it.
 - If the branch's `lib/world` differs from the live world, `copyover` stops and
   asks you to repeat the command with `confirm`, so that OLC edits sitting on
   the volume are not silently overwritten.

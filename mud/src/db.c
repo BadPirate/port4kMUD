@@ -153,9 +153,10 @@ void reboot_wizlists(void)
 }
 
 
-/* launch.sh writes these files at every start.  They are kept apart from the
- * motd and imotd so that what the gods write there with tedit is never
- * overwritten, and they are absent when the game is started by hand. */
+/* recent-changes.sh writes these files at every start and copyover.  They are
+ * kept apart from the motd and imotd so that what the gods write there with
+ * tedit is never overwritten, and they are absent when the game is started by
+ * hand. */
 static void load_changes(void)
 {
   if (access(CHANGES_FILE, R_OK) == 0)
