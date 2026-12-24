@@ -41,6 +41,7 @@ extern char *news;
 extern char *info;
 extern char *motd;
 extern char *changes;
+extern char *ichanges;
 extern char *imotd;
 extern char player_cmd[];
 extern char wizlist_cmd[];
@@ -1621,7 +1622,12 @@ ACMD(do_gen_ps)
     }
     break;
   case SCMD_IMOTD:
-    page_string(ch->desc, imotd, 0);
+    {
+      char both[2 * MAX_STRING_LENGTH];
+
+      snprintf(both, sizeof(both), "%s%s", imotd, ichanges ? ichanges : "");
+      page_string(ch->desc, both, 1);
+    }
     break;
   case SCMD_CLEAR:
     send_to_char("\033[H\033[J", ch);

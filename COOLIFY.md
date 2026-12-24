@@ -165,8 +165,10 @@ On every start `launch.sh` writes the five most recent changes to `mud/` and
 of the day. It takes the `Players:` lines of the commit messages, or the subject
 where there are none (see [mud/README.md](mud/README.md#telling-players-about-a-change)).
 The history comes from GitHub, up to the commit Coolify passes in
-`SOURCE_COMMIT` if it is set. Without network access the previous list stays.
-`mud/lib/text/motd` itself is never touched, so `tedit motd` is safe to use.
+`SOURCE_COMMIT` if it is set. Without network access the previous lists stay.
+The `Immortals:` lines go to `mud/lib/text/ichanges` in the same way, shown under
+the immortal message of the day. `mud/lib/text/motd` and `imotd` themselves are
+never touched, so `tedit motd` and `tedit imotd` are safe to use.
 
 ## Rebuilding from inside the game: `copyover`
 
