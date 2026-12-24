@@ -3128,8 +3128,11 @@ ACMD(do_tedit) {
 extern int mother_desc, port;
 extern FILE *player_fl;
 void Crash_rentsave(struct char_data * ch, int cost);
+void save_everybody(void);
 
 #define EXE_FILE "bin/circle" /* maybe use argv[0] but it's not reliable */
+#define UPDATE_FILE "../bin/circle.new"	/* put there by launch.sh */
+#define UPDATE_MAX_WAIT (60 * 60)	/* seconds an editor can hold it up */
 
 /* Fires copyover_update_source's progress messages straight to the
  * initiating admin's socket as they happen, since the whole update runs
@@ -3163,11 +3166,82 @@ static void copyover_broadcast_pause(struct char_data *ch)
 }
 
 /* (c) 1996-97 Erwin S. Andreasen <erwin@pip.dknet.dk> */
-ACMD(do_copyover)
+/* Replaces the running game with bin/circle and hands it the players' sockets.
+ * ch is the admin who asked for it, or NULL for an automatic update. Returns
+ * only if it could not begin. */
+static void copyover_exec(struct char_data *ch)
 {
 	FILE *fp;
 	struct descriptor_data *d, *d_next;
 	char buf [100], buf2[100];
+
+	fp = fopen (COPYOVER_FILE, "w");
+	
+	if (!fp)
+	{
+		log_perror("copyover_exec: " COPYOVER_FILE);
+		if (ch)
+			send_to_char ("Copyover file not writeable, aborted.\n\r",ch);
+		return;
+	}
+	
+	/* Consider changing all saved areas here, if you use OLC */
+	if (ch)
+		snprintf (buf, sizeof(buf), "\n\r *** COPYOVER by %s - please remain seated!\n\r", GET_NAME(ch));
+	else
+		snprintf (buf, sizeof(buf), "\n\r *** The game updates itself - please remain seated!\n\r");
+	
+	/* For each playing descriptor, save its state */
+	for (d = descriptor_list; d ; d = d_next)
+	{
+		struct char_data * och = d->character;
+		d_next = d->next; /* We delete from the list , so need to save this */
+		
+		if (!d->character || d->connected > CON_PLAYING) /* drop those logging on */
+		{
+            write_to_descriptor (d->descriptor, "\n\rSorry, we are rebooting. Come back in a few minutes.\n\r");
+			close_socket (d); /* throw'em out */
+		}
+		else
+		{
+			fprintf (fp, "%d %s %s\n", d->descriptor, GET_NAME(och), d->host);
+
+            /* save och */
+            Crash_rentsave(och,0);
+            save_char(och, och->in_room);
+			write_to_descriptor (d->descriptor, buf);
+		}
+	}
+	
+	fprintf (fp, "-1\n");
+	fclose (fp);
+	
+	/* Close reserve and other always-open files and release other resources */
+
+    fclose(player_fl);
+    
+	/* exec - descriptors are inherited */
+	
+	sprintf (buf, "%d", port);
+    sprintf (buf2, "-C%d", mother_desc);
+
+    /* Ugh, seems it is expected we are 1 step above lib - this may be dangerous! */
+    chdir ("..");
+
+	report_stop();
+	execl (EXE_FILE, "circle", buf2, buf, (char *) NULL);
+
+	/* Failed - sucessful exec will not return */
+	
+	log_perror("copyover_exec: execl");
+	if (ch)
+		send_to_char ("Copyover FAILED!\n\r",ch);
+	
+    exit (1); /* too much trouble to try to recover! */
+}
+
+ACMD(do_copyover)
+{
 	char branch[MAX_INPUT_LENGTH];
 	char update_err[LARGE_BUFSIZE];
 	char *last_space;
@@ -3220,61 +3294,68 @@ ACMD(do_copyover)
 	}
 	send_to_char("Build succeeded, copying over now...\r\n", ch);
 
-	fp = fopen (COPYOVER_FILE, "w");
-	
-	if (!fp)
-	{
-		send_to_char ("Copyover file not writeable, aborted.\n\r",ch);
+	copyover_exec(ch);
+}
+
+/* Is this player in the middle of something that a copyover would throw away:
+ * a building or clan editor, a text, or somebody else's body? */
+static int copyover_would_interrupt(struct descriptor_data *d)
+{
+	switch (d->connected) {
+	case CON_PLAYING:
+		return d->str != NULL || d->original != NULL;
+	case CON_OEDIT:
+	case CON_REDIT:
+	case CON_ZEDIT:
+	case CON_MEDIT:
+	case CON_SEDIT:
+	case CON_TEXTED:
+	case CON_CLAN_EDIT:
+		return TRUE;
+	default:
+		return FALSE;
+	}
+}
+
+/* Called every second. launch.sh builds a merged change of the source on the
+ * side and puts the finished program at UPDATE_FILE, so all that is left to do
+ * here is to switch over to it. (A file and not a signal: a game too old to
+ * know about it, or one that is just starting, would die of the signal.) */
+void copyover_check_update(void)
+{
+	static time_t waiting_since = 0;
+	struct descriptor_data *d;
+	int busy = FALSE;
+
+	if (access(UPDATE_FILE, X_OK) != 0) {
+		waiting_since = 0;
 		return;
 	}
-	
-	/* Consider changing all saved areas here, if you use OLC */
-	sprintf (buf, "\n\r *** COPYOVER by %s - please remain seated!\n\r", GET_NAME(ch));
-	
-	/* For each playing descriptor, save its state */
-	for (d = descriptor_list; d ; d = d_next)
-	{
-		struct char_data * och = d->character;
-		d_next = d->next; /* We delete from the list , so need to save this */
-		
-		if (!d->character || d->connected > CON_PLAYING) /* drop those logging on */
-		{
-            write_to_descriptor (d->descriptor, "\n\rSorry, we are rebooting. Come back in a few minutes.\n\r");
-			close_socket (d); /* throw'em out */
-		}
-		else
-		{
-			fprintf (fp, "%d %s %s\n", d->descriptor, GET_NAME(och), d->host);
 
-            /* save och */
-            Crash_rentsave(och,0);
-            save_char(och, och->in_room);
-			write_to_descriptor (d->descriptor, buf);
+	for (d = descriptor_list; d; d = d->next)
+		if (copyover_would_interrupt(d)) {
+			busy = TRUE;
+			if (!waiting_since)
+				SEND_TO_Q("\r\n*** An update of the game is ready. It waits until you are done here, "
+				          "but no\r\n*** longer than an hour. Save your work before that!\r\n", d);
 		}
+	if (busy) {
+		if (!waiting_since) {
+			waiting_since = time(0);
+			log("An update is ready; waiting for somebody who is editing.");
+		}
+		if (time(0) - waiting_since < UPDATE_MAX_WAIT)
+			return;
 	}
-	
-	fprintf (fp, "-1\n");
-	fclose (fp);
-	
-	/* Close reserve and other always-open files and release other resources */
 
-    fclose(player_fl);
-    
-	/* exec - descriptors are inherited */
-	
-	sprintf (buf, "%d", port);
-    sprintf (buf2, "-C%d", mother_desc);
-
-    /* Ugh, seems it is expected we are 1 step above lib - this may be dangerous! */
-    chdir ("..");
-
-	report_stop();
-	execl (EXE_FILE, "circle", buf2, buf, (char *) NULL);
-
-	/* Failed - sucessful exec will not return */
-	
-	log_perror("do_copyover: execl");
-	send_to_char ("Copyover FAILED!\n\r",ch);
-	
-    exit (1); /* too much trouble to try to recover! */
+	if (rename(UPDATE_FILE, "../" EXE_FILE) < 0) {
+		log_perror("copyover_check_update: rename");
+		unlink(UPDATE_FILE);	/* or this repeats every second */
+		return;
+	}
+	log("Copying over into the update.");
+	/* Nobody chose this moment, so keep what a copyover does not carry over:
+	 * players who lost their link, and the item up for auction. */
+	save_everybody();
+	copyover_exec(NULL);
 }

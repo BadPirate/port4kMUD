@@ -65,6 +65,7 @@ This MUD includes all the features of CircleMUD 3.0 bpl 11 (baseline commit `170
 
 - **Copyover:** Server reboots with minimal disruption (`comm.c`).
   - `copyover`: (Immortal) Initiates the process.
+  - Can also happen by itself after a merge that changes the source (see "Updating" in `COOLIFY.md`).
 - **MCCP Support:** Mud Client Compression Protocol implemented (`comm.c`).
 - **Command Aliases:** Player-defined command shortcuts (`alias.c`, `structs.h`).
   - `alias`: Define or list aliases.

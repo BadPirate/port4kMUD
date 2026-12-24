@@ -119,6 +119,7 @@ int perform_alias(struct descriptor_data *d, char *orig);
 void record_usage(void);
 void make_prompt(struct descriptor_data *point);
 void check_idle_passwords(void);
+void copyover_check_update(void);	/* act.wizard.c */
 void heartbeat(int pulse);
 void    init_descriptor (struct descriptor_data *newd, int desc);
 
@@ -450,7 +451,7 @@ void copyover_recover()
  * an editor or are switched into a mob are saved too, and so is experience
  * gained since the last autosave.
  */
-static void save_everybody(void)
+void save_everybody(void)
 {
   extern struct char_data *character_list;
   extern void auction_cancel(void);
@@ -704,6 +705,7 @@ void game_loop(int mother_desc)
        * not interrupt it. */
       do {
 	report_pulse();
+	copyover_check_update();
 	FD_ZERO(&input_set);
 	FD_SET(mother_desc, &input_set);
 	timeout.tv_sec = 1;
@@ -927,8 +929,11 @@ void heartbeat(int pulse)
   static int mins_since_crashsave = 0;
   void auction_update();
  
-  if (!(pulse % PASSES_PER_SEC))
+  if (!(pulse % PASSES_PER_SEC)) {
     report_pulse();
+    if (!stop_requested)
+      copyover_check_update();
+  }
 
   if (!(pulse % PULSE_ZONE)) {
     report_doing("zone_update", -1, -1, -1, -1);
