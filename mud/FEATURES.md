@@ -68,6 +68,7 @@ This MUD includes all the features of CircleMUD 3.0 bpl 11 (baseline commit `170
 - **MCCP Support:** Mud Client Compression Protocol implemented (`comm.c`).
 - **Command Aliases:** Player-defined command shortcuts (`alias.c`, `structs.h`).
   - `alias`: Define or list aliases.
+- **Command Suggestions:** An unknown command is answered with the commands closest in meaning or spelling, and `yes` or a number runs one (`suggest.c`). The meanings come from word embeddings, compared ahead of time by `util/suggest_words.js`.
 - **ANSI Color & Customization:** Enhanced text display (`color.c`, `structs.h`).
   - `color`: Toggle color on/off or customize.
 - **Screen Display Customization:** Set screen width and page length (`structs.h`, likely `display` command).

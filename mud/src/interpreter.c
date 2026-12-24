@@ -27,6 +27,7 @@
 #include "olc.h"
 #include "discord.h"
 #include "reports.h"
+#include "suggest.h"
 
 extern char *motd;
 extern char *changes;
@@ -703,6 +704,20 @@ char *reserved[] =
   "\n"
 };
 
+/* The command that a word, or the start of one, runs for ch; -1 if none. */
+int lookup_command(struct char_data *ch, const char *word)
+{
+  int cmd, length = strlen(word);
+
+  for (cmd = 0; *cmd_info[cmd].command != '\n'; cmd++)
+    if (!strncmp(cmd_info[cmd].command, word, length) &&
+	GET_LEVEL(ch) >= cmd_info[cmd].minimum_level)
+      return cmd;
+
+  return -1;
+}
+
+
 /*
  * This is the actual command interpreter called from game_loop() in comm.c
  * It makes sure you are the proper level and position to execute the command,
@@ -710,7 +725,8 @@ char *reserved[] =
  */
 void command_interpreter(struct char_data *ch, char *argument)
 {
-  int cmd, length, noise;
+  int cmd, noise;
+  struct descriptor_data *typed_by = suggest_take_typed();
   extern int no_specials;
   char *line;
 
@@ -757,12 +773,7 @@ void command_interpreter(struct char_data *ch, char *argument)
   report_doing("command_interpreter", -1, -1, -1, -1);
 
   /* otherwise, find the command */
-  for (length = strlen(arg), cmd = 0; *cmd_info[cmd].command != '\n'; cmd++)
-    if (!strncmp(cmd_info[cmd].command, arg, length))
-      if (GET_LEVEL(ch) >= cmd_info[cmd].minimum_level)
-        break;
-
-  if (*cmd_info[cmd].command == '\n')
+  if ((cmd = lookup_command(ch, arg)) < 0)
   {
     noise = number(1,15); 
     switch(noise)
@@ -800,6 +811,8 @@ void command_interpreter(struct char_data *ch, char *argument)
       default:
         send_to_char("Error in noise: alert Imps.\r\n",ch); break;
     }
+    if (typed_by)
+      suggest_commands(typed_by, arg, line);
   }
   else if (PLR_FLAGGED(ch, PLR_FROZEN) && GET_LEVEL(ch) < LVL_IMPL)
     send_to_char("You try, but the mind-numbing cold prevents you...\r\n", ch);

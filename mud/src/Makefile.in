@@ -25,7 +25,7 @@ OBJFILES = comm.o act.comm.o act.informative.o act.movement.o act.item.o \
 	house.o interpreter.o limits.o magic.o mail.o mobact.o modify.o \
 	objsave.o olc.o shop.o spec_assign.o spec_procs.o spell_parser.o \
 	auction.o alias.o redit.o oedit.o zedit.o medit.o sedit.o \
-	spells.o utils.o weather.o color.o clan.o races.o arena.o act.create.o discord.o copyover_update.o reports.o
+	spells.o utils.o weather.o color.o clan.o races.o arena.o act.create.o discord.o copyover_update.o reports.o suggest.o
 
 default: .accepted
 	$(MAKE) ../bin/circle
@@ -230,6 +230,9 @@ discord.o: discord.c conf.h sysdep.h structs.h utils.h comm.h \
 	$(CC) -c $(CFLAGS) discord.c
 reports.o: reports.c conf.h sysdep.h structs.h utils.h comm.h db.h reports.h
 	$(CC) -c $(CFLAGS) reports.c
+suggest.o: suggest.c conf.h sysdep.h structs.h utils.h comm.h interpreter.h \
+  suggest.h suggest_words.h
+	$(CC) -c $(CFLAGS) suggest.c
 copyover_update.o: copyover_update.c conf.h sysdep.h copyover_update.h
 	$(CC) -c $(CFLAGS) copyover_update.c
 
