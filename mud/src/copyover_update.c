@@ -192,9 +192,10 @@ int copyover_update_source(const char *branch, int confirmed,
   snprintf(msg, sizeof(msg), "Cloning branch '%s' from the public repo...\r\n", branch);
   report_status(status_cb, status_ctx, msg);
 
+  /* The commit messages of the last 50 are for recent-changes.sh, below. */
   {
     char *argv[] = {
-      "git", "clone", "--depth", "1", "--branch", (char *) branch,
+      "git", "clone", "--depth", "50", "--branch", (char *) branch,
       "--single-branch", "--filter=blob:none", "--sparse",
       REPO_URL, tmpdir, NULL
     };
@@ -271,11 +272,6 @@ int copyover_update_source(const char *branch, int confirmed,
     }
   }
 
-  {
-    char *argv[] = { "rm", "-rf", tmpdir, NULL };
-    run_logged_command(argv, BUILD_LOG_PATH, NULL); /* best-effort, not fatal */
-  }
-
   /* Regenerate configure/Makefile/conf.h from the (possibly updated)
    * configure.in/Makefile.in, exactly as the Dockerfile does at image-build
    * time - don't just trust whatever Makefile/conf.h happened to be
@@ -286,7 +282,7 @@ int copyover_update_source(const char *branch, int confirmed,
     if (run_logged_command(argv, BUILD_LOG_PATH, "..") != 0) {
       snprintf(errbuf, errbuf_size, "autoconf failed after updating from branch '%s':\n", branch);
       append_log_tail(BUILD_LOG_PATH, errbuf, errbuf_size);
-      return COPYOVER_UPDATE_ERROR;
+      goto fail_cleanup;
     }
   }
 
@@ -296,7 +292,7 @@ int copyover_update_source(const char *branch, int confirmed,
     if (run_logged_command(argv, BUILD_LOG_PATH, "..") != 0) {
       snprintf(errbuf, errbuf_size, "./configure failed after updating from branch '%s':\n", branch);
       append_log_tail(BUILD_LOG_PATH, errbuf, errbuf_size);
-      return COPYOVER_UPDATE_ERROR;
+      goto fail_cleanup;
     }
   }
 
@@ -308,11 +304,26 @@ int copyover_update_source(const char *branch, int confirmed,
                "Build failed after updating from branch '%s' - the running server is untouched:\n",
                branch);
       append_log_tail(BUILD_LOG_PATH, errbuf, errbuf_size);
-      return COPYOVER_UPDATE_ERROR;
+      goto fail_cleanup;
     }
   }
 
   report_status(status_cb, status_ctx, "Build succeeded.\r\n");
+
+  /* The new game reads the list of recent changes when it boots, so write it
+   * now: launch.sh does so only when the container starts. Not before the
+   * build, or a failed one would leave changes on the list that are not live. */
+  {
+    char *argv[] = { "../recent-changes.sh", tmpdir, NULL };
+    if (run_logged_command(argv, BUILD_LOG_PATH, NULL) != 0)
+      report_status(status_cb, status_ctx,
+                    "Could not update the recent changes; keeping the previous list.\r\n");
+  }
+
+  {
+    char *argv[] = { "rm", "-rf", tmpdir, NULL };
+    run_logged_command(argv, BUILD_LOG_PATH, NULL); /* best-effort, not fatal */
+  }
 
   return COPYOVER_UPDATE_OK;
 

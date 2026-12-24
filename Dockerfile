@@ -134,8 +134,8 @@ FROM ${BASE_IMAGE} AS runtime
 # do_copyover in mud/src/act.wizard.c) re-clones mud/ from GitHub and runs
 # autoconf, ./configure and make before exec'ing the rebuilt binary onto the
 # live sockets. There is no form of the command that skips the rebuild, so
-# without these it fails outright. launch.sh also uses git, to read the recent
-# changes for the message of the day.
+# without these it fails outright. mud/recent-changes.sh also uses git, to
+# read the recent changes for the message of the day.
 #
 # gcc alone is enough - the MUD is plain C. g++ and python3 are needed only by
 # node-gyp during the build, and stay in stages 2 and 3.

@@ -31,7 +31,7 @@
 #define CREDITS_FILE	"text/credits"	/* for the 'credits' command	*/
 #define NEWS_FILE	"text/news"	/* for the 'news' command	*/
 #define MOTD_FILE	"text/motd"	/* messages of the day / mortal	*/
-#define CHANGES_FILE	"text/changes"	/* recent changes, by launch.sh	*/
+#define CHANGES_FILE	"text/changes"	/* by recent-changes.sh	*/
 #define IMOTD_FILE	"text/imotd"	/* messages of the day / immort	*/
 #define HELP_PAGE_FILE	"text/help/screen" /* for HELP <CR>		*/
 #define INFO_FILE	"text/info"	/* for INFO			*/
