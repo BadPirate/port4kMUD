@@ -976,6 +976,8 @@ struct txt_q {
 };
 
 
+#define MAX_SUGGESTIONS	3	/* most commands offered for a typo	*/
+
 struct descriptor_data {
    socket_t	descriptor;		/* file descriptor for socket		*/
    char	host[HOST_LENGTH+1];	/* hostname				*/
@@ -1012,6 +1014,9 @@ struct descriptor_data {
    struct descriptor_data *next; /* link to next descriptor		*/
    struct olc_data *olc;	     /*. OLC info - defined in olc.h   .*/
    char *storage;
+   int	suggested[MAX_SUGGESTIONS];	/* commands offered for a typo	*/
+   int	num_suggested;		/* how many, 0 if none (suggest.c)	*/
+   char	suggest_args[MAX_INPUT_LENGTH]; /* what follows the command	*/
 };
 
 

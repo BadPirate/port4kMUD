@@ -35,6 +35,7 @@
 #include "olc.h"
 #include "clan.h"
 #include "reports.h"
+#include "suggest.h"
 
 #ifdef HAVE_ARPA_TELNET_H
 #include <arpa/telnet.h>
@@ -844,12 +845,15 @@ void game_loop(int mother_desc)
 	  nanny(d, comm);
 	}
 	else {			/* else: we're playing normally */
-	  if (aliased)		/* to prevent recursive aliases */
+	  if (suggest_confirm(d, comm, aliased))
+	    ;			/* comm is now the command they meant */
+	  else if (aliased)	/* to prevent recursive aliases */
 	    d->prompt_mode = 0;
 	  else {
 	    if (perform_alias(d, comm))		/* run it through aliasing system */
 	      get_from_q(&d->input, comm, &aliased);
 	  }
+	  suggest_set_typed(d);
 	  command_interpreter(d->character, comm);	/* send it to interpreter */
 	}
       }

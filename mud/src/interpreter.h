@@ -43,6 +43,7 @@ void	nanny(struct descriptor_data *d, char *arg);
 int	is_abbrev(char *arg1, char *arg2);
 int	is_number(char *str);
 int	find_command(char *command);
+int	lookup_command(struct char_data *ch, const char *word);
 void	skip_spaces(char **string);
 char	*delete_doubledollar(char *string);
 
