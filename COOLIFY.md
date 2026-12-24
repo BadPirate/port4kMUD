@@ -121,6 +121,7 @@ MAGIC_LINK_TTL_SECONDS=900           # how long a sign-in link stays usable
 BETTER_AUTH_URL=https://mud.example.com   # only if the public URL differs from the request host
 AUTH_DATABASE_PATH=/app/mud/lib/etc/portal.sqlite   # only to move the database
 PORT=3000                            # must match Ports Exposes if you set it
+AUTO_COPYOVER_BRANCH=main            # update the game by itself after a merge; see "Updating"
 ```
 
 `NODE_ENV=production` is already set in the image.
@@ -152,8 +153,36 @@ Then open your domain in a browser, and check `telnet mud.example.com 4000`.
 
 ## 7. Updating
 
-Push to the deployment branch. If you enabled **Automatic Deployment**,
-Coolify rebuilds on the webhook; otherwise press **Redeploy**.
+Without further settings, press **Redeploy** after a push to the deployment
+branch. To have every merge to `main` go live by itself, and keep players
+connected when only the game changed, set both of these:
+
+1. The environment variable `AUTO_COPYOVER_BRANCH=main`, for changes of the
+   game's source (`mud/src`, `mud/configure.in`, `mud/Makefile.in`). The
+   container looks at the branch on GitHub once a minute. It builds such a change
+   next to the running game, checks that it can load the live world, and the game
+   then does a copyover into it: a short pause, and nobody who is playing is
+   disconnected. While somebody is in an editor the game waits, for an hour at
+   most.
+2. **Automatic Deployment**, with these **Watch Paths**, for changes of the
+   portal and the image:
+
+   ```
+   server/**
+   Dockerfile
+   .dockerignore
+   launch.sh
+   ```
+
+   Without Watch Paths, Coolify redeploys for every merge and disconnects
+   everybody. The same list is in `launch.sh` as `REDEPLOY_PATHS`: a merge that
+   changes both halves is left to the redeploy, which brings the new game along.
+
+Neither waits for the CI run on `main`, so merge only what passed its checks. A
+change that does not build leaves the running version as it is; look for lines
+starting with `UPDATE:` in the logs. Changes under `mud/lib` (world, help and other
+texts) are not applied by either of them, because the live copy may hold edits
+made in the game: use `copyover main`, described below.
 
 When the old container is told to stop, the game warns everybody who is
 playing, waits 5 seconds, saves them and exits. That fits Docker's default stop
