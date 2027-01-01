@@ -3133,6 +3133,7 @@ void save_everybody(void);
 #define EXE_FILE "bin/circle" /* maybe use argv[0] but it's not reliable */
 #define UPDATE_FILE "../bin/circle.new"	/* put there by launch.sh */
 #define UPDATE_MAX_WAIT (60 * 60)	/* seconds an editor can hold it up */
+#define UPDATE_WARNING_SECS 60	/* from the warning to the copyover */
 
 /* Fires copyover_update_source's progress messages straight to the
  * initiating admin's socket as they happen, since the whole update runs
@@ -3317,19 +3318,46 @@ static int copyover_would_interrupt(struct descriptor_data *d)
 	}
 }
 
+/* Tell everybody in the game, editors included, that it is about to update.
+ * Returns how many there were to tell. */
+static int copyover_warn_of_update(void)
+{
+	struct descriptor_data *d;
+	char warning[200];
+	int count = 0;
+
+	snprintf(warning, sizeof(warning),
+	         "\r\n\007*** The game updates itself in %d seconds, with a short pause.\r\n"
+	         "*** You stay connected, unless you are in an editor then: save and leave it.\r\n",
+	         UPDATE_WARNING_SECS);
+	for (d = descriptor_list; d; d = d->next)
+		if (d->character && d->character->in_room != NOWHERE) {
+			SEND_TO_Q(warning, d);
+			count++;
+		}
+	return count;
+}
+
 /* Called every second. launch.sh builds a merged change of the source on the
  * side and puts the finished program at UPDATE_FILE, so all that is left to do
  * here is to switch over to it. (A file and not a signal: a game too old to
  * know about it, or one that is just starting, would die of the signal.) */
 void copyover_check_update(void)
 {
-	static time_t waiting_since = 0;
+	static time_t waiting_since = 0, warned_at = 0;
 	struct descriptor_data *d;
 	int busy = FALSE;
 
 	if (access(UPDATE_FILE, X_OK) != 0) {
-		waiting_since = 0;
+		waiting_since = warned_at = 0;
 		return;
+	}
+
+	/* Once everybody is warned the time stands, also for a new editor. */
+	if (warned_at) {
+		if (descriptor_list && time(0) - warned_at < UPDATE_WARNING_SECS)
+			return;
+		goto update;
 	}
 
 	for (d = descriptor_list; d; d = d->next)
@@ -3348,6 +3376,13 @@ void copyover_check_update(void)
 			return;
 	}
 
+	if (copyover_warn_of_update() > 0) {
+		log("An update is ready; warned the players.");
+		warned_at = time(0);
+		return;
+	}
+
+update:
 	if (rename(UPDATE_FILE, "../" EXE_FILE) < 0) {
 		log_perror("copyover_check_update: rename");
 		unlink(UPDATE_FILE);	/* or this repeats every second */

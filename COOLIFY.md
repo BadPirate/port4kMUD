@@ -161,9 +161,9 @@ connected when only the game changed, set both of these:
    game's source (`mud/src`, `mud/configure.in`, `mud/Makefile.in`). The
    container looks at the branch on GitHub once a minute. It builds such a change
    next to the running game, checks that it can load the live world, and the game
-   then does a copyover into it: a short pause, and nobody who is playing is
-   disconnected. While somebody is in an editor the game waits, for an hour at
-   most.
+   warns the players and does a copyover into it a minute later: a short pause,
+   and nobody who is playing is disconnected. While somebody is in an editor the
+   game holds back the warning, for an hour at most.
 2. **Automatic Deployment**, with these **Watch Paths**, for changes of the
    portal and the image:
 
